@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { COUNTRIES, type ListItem } from '../lib/leads'
 import { FilterPanel } from './FilterPanel'
 import type { AppUser, QueueFilters } from '../lib/queue'
+import { CampaignSelect } from './CampaignSelect'
+import type { CampaignOption } from '../lib/campaigns'
 
 const selectClass =
   'mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-ink focus:border-action focus:outline-none'
@@ -12,15 +14,17 @@ export function LeadFilters({
   onChange,
   users,
   types,
+  campaigns,
 }: {
   filters: QueueFilters
   onChange: (filters: QueueFilters) => void
   users: AppUser[]
   types: ListItem[]
+  campaigns: CampaignOption[]
 }) {
   const { t } = useTranslation()
   const active =
-    Number(filters.owner !== 'ALL') + Number(filters.country !== '') + Number(filters.leadTypeId !== '') + Number(filters.importantOnly)
+    Number(filters.owner !== 'ALL') + Number(filters.country !== '') + Number(filters.leadTypeId !== '') + Number(filters.importantOnly) + Number(filters.campaignId !== '')
 
   return (
     <FilterPanel active={active}>
@@ -62,6 +66,7 @@ export function LeadFilters({
             ))}
           </select>
         </label>
+        <CampaignSelect value={filters.campaignId} onChange={(campaignId) => onChange({ ...filters, campaignId })} campaigns={campaigns} />
         <label className="text-sm text-ink-soft">
           {t('important.filter')}
           <select

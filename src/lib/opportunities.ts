@@ -27,6 +27,8 @@ export type OpportunityCard = {
   loss_reason_name: string | null
   is_late: boolean
   is_important: boolean
+  source_campaign_id: string | null
+  source_campaign_name: string | null
 }
 
 export type CurrencyTotal = { currency: Currency; count: number; value: number }

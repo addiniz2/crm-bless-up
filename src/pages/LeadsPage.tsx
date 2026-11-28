@@ -1,3 +1,4 @@
+import { campaignOptions } from '../lib/campaigns'
 import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -21,6 +22,10 @@ export function LeadsPage() {
   const location = useLocation()
   const justCreated = Boolean((location.state as { created?: string } | null)?.created)
   const [rows, setRows] = useState<QueueRow[] | null>(() => peekSnapshot<QueueRow[]>('queue'))
+  const campaigns = useMemo(
+    () => campaignOptions(rows ?? [], (row) => row.meta_campaign_id, (row) => row.meta_campaign_name),
+    [rows],
+  )
   const [users, setUsers] = useState<AppUser[]>([])
   const [indicators, setIndicators] = useState<Indicators | null>(() => peekSnapshot<Indicators>('leadIndicators'))
   const [failed, setFailed] = useState(false)
@@ -132,7 +137,7 @@ export function LeadsPage() {
         ))}
       </div>
 
-      <LeadFilters filters={filters} onChange={setFilters} users={users} types={types} />
+      <LeadFilters filters={filters} onChange={setFilters} users={users} types={types} campaigns={campaigns} />
 
       {!rows && !failed && <Loading />}
 
@@ -167,6 +172,9 @@ export function LeadsPage() {
                 {row.is_overdue && <span className="ml-1 text-risk">· {t('pages.queue.overdue')}</span>}
               </p>
               <p className="truncate text-xs text-muted">{t('pages.leads.createdAt', { date: shortDate.format(new Date(row.created_at)) })}</p>
+              {row.meta_campaign_id && (
+                <p className="truncate text-xs text-muted">{t('campaign.line', { name: row.meta_campaign_name ?? row.meta_campaign_id })}</p>
+              )}
               {row.pending_qualification && (
                 <p className="mt-1">
                   <QualificationBadge isMql={null} />
@@ -203,6 +211,11 @@ export function LeadsPage() {
                   <span className="block truncate text-sm text-muted">
                     {[row.company_name, row.lead_type_name, row.country && t(`codes.country.${row.country}`)].filter(Boolean).join(' · ')}
                   </span>
+                  {row.meta_campaign_id && (
+                    <span className="block truncate text-xs text-muted">
+                      {t('campaign.line', { name: row.meta_campaign_name ?? row.meta_campaign_id })}
+                    </span>
+                  )}
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-sm">
                   <span className="rounded-full bg-selected px-2.5 py-1 text-action">{t(`codes.leadStage.${row.stage}`)}</span>

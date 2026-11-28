@@ -21,6 +21,8 @@ export type CustomerRow = {
   owner_id: string | null
   contact_name: string | null
   contact_whatsapp: string | null
+  source_campaign_id: string | null
+  source_campaign_name: string | null
 }
 
 export type CustomerIndicators = { active_customers: number; monthly_revenue: CurrencyTotal[] }

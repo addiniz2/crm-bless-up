@@ -25,6 +25,8 @@ const base: CustomerRow = {
   health_score: null,
   owner_id: 'u1',
   contact_name: 'Ana',
+  source_campaign_id: '120210000000001',
+  source_campaign_name: 'Black Friday ES',
   contact_whatsapp: null,
 }
 
@@ -46,6 +48,7 @@ describe('clientes', () => {
       </MemoryRouter>,
     )
     expect(await screen.findByText('Café Ana')).toBeInTheDocument()
+    expect(screen.getAllByText(/Campanha: Black Friday ES/).length).toBeGreaterThan(0)
     expect(screen.getByText(/R\$\s?2\.000,00/)).toBeInTheDocument()
     expect(screen.getByText(/€\s?450,00\/mês · 1 cliente$/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Situação'), 'PAUSED')

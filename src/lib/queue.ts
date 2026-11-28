@@ -1,3 +1,4 @@
+import { matchesCampaign } from './campaigns'
 import { cached } from './cache'
 import type { Country } from './leads'
 import { supabase } from './supabase'
@@ -29,13 +30,15 @@ export type QueueRow = {
   whatsapp_status: 'UNVERIFIED' | 'VALID' | 'INVALID'
   pending_delivery_confirmation: boolean
   pending_qualification: boolean
+  meta_campaign_id: string | null
+  meta_campaign_name: string | null
 }
 
 export type AppUser = { id: string; full_name: string }
 
 // 'ALL' = todos, 'NONE' = sem responsável, ou o id da usuária.
 export type OwnerFilter = 'ALL' | 'NONE' | (string & {})
-export type QueueFilters = { owner: OwnerFilter; country: Country | ''; leadTypeId: string; importantOnly: boolean }
+export type QueueFilters = { owner: OwnerFilter; country: Country | ''; leadTypeId: string; importantOnly: boolean; campaignId: string }
 
 function client() {
   if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
@@ -79,8 +82,12 @@ export async function setOwner(leadId: string, ownerId: string | null) {
 }
 
 // Filtragem de apresentação sobre o que o banco já calculou (atrasado, sem próximo passo).
-export function applyFilters<T extends Pick<QueueRow, 'owner_id' | 'country' | 'lead_type_id' | 'is_important'>>(rows: T[], filters: QueueFilters): T[] {
+export function applyFilters<T extends Pick<QueueRow, 'owner_id' | 'country' | 'lead_type_id' | 'is_important' | 'meta_campaign_id'>>(
+  rows: T[],
+  filters: QueueFilters,
+): T[] {
   return rows.filter((row) => {
+    if (!matchesCampaign(row.meta_campaign_id, filters.campaignId)) return false
     if (filters.importantOnly && !row.is_important) return false
     if (filters.owner === 'NONE' && row.owner_id !== null) return false
     if (filters.owner !== 'ALL' && filters.owner !== 'NONE' && row.owner_id !== filters.owner) return false
@@ -141,4 +148,4 @@ export function countByTab(rows: QueueRow[]): Record<QueueTab, number> {
   return counts
 }
 
-export const NO_FILTERS: QueueFilters = { owner: 'ALL', country: '', leadTypeId: '', importantOnly: false }
+export const NO_FILTERS: QueueFilters = { owner: 'ALL', country: '', leadTypeId: '', importantOnly: false, campaignId: '' }

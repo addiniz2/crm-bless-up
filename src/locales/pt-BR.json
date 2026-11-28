@@ -584,5 +584,16 @@
   "qualification": {
     "pending": "Pendente qualificação",
     "mql": "MQL"
+  },
+  "campaign": {
+    "title": "Campanha de origem",
+    "campaign": "Campanha",
+    "adset": "Conjunto de anúncios",
+    "ad": "Anúncio",
+    "none": "Campanha não identificada",
+    "filter": "Campanha",
+    "all": "Todas",
+    "line": "Campanha: {{name}}",
+    "withId": "{{name}} (ID {{id}})"
   }
 }

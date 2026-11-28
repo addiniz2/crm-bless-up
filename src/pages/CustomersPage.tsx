@@ -156,6 +156,7 @@ export function CustomersPage() {
                   {[
                     row.customer_since && t('pages.customers.since', { date: date.format(new Date(row.customer_since)) }),
                     row.renewal_date && t('pages.customers.renewal', { date: date.format(new Date(row.renewal_date)) }),
+                    row.source_campaign_id && t('campaign.line', { name: row.source_campaign_name ?? row.source_campaign_id }),
                   ]
                     .filter(Boolean)
                     .join(' · ')}

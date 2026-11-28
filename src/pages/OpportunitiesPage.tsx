@@ -1,5 +1,7 @@
+import { CampaignSelect } from '../components/CampaignSelect'
+import { campaignOptions, matchesCampaign } from '../lib/campaigns'
 import { peekSnapshot, saveSnapshot } from '../lib/cache'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Dialog } from '../components/Dialog'
@@ -61,6 +63,11 @@ export function OpportunitiesPage() {
 
   const toast = useToast()
   const [importantOnly, setImportantOnly] = useState(false)
+  const [campaignId, setCampaignId] = useState('')
+  const campaigns = useMemo(
+    () => campaignOptions(cards ?? [], (card) => card.source_campaign_id, (card) => card.source_campaign_name),
+    [cards],
+  )
 
   // Marcador Importante: muda na tela na hora e grava; se falhar, volta e avisa
   async function toggleImportant(id: string, value: boolean) {
@@ -125,17 +132,20 @@ export function OpportunitiesPage() {
       )}
 
       {cards && cards.length > 0 && (
-        <label className="mb-3 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-soft">
-          <input type="checkbox" checked={importantOnly} onChange={(e) => setImportantOnly(e.target.checked)} className="h-4 w-4" />
-          {t('pages.opportunities.importantOnly')}
-        </label>
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-4">
+          <CampaignSelect value={campaignId} onChange={setCampaignId} campaigns={campaigns} className="text-sm text-ink-soft sm:w-72" />
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-soft">
+            <input type="checkbox" checked={importantOnly} onChange={(e) => setImportantOnly(e.target.checked)} className="h-4 w-4" />
+            {t('pages.opportunities.importantOnly')}
+          </label>
+        </div>
       )}
 
       {cards && cards.length > 0 && (
         <StageBoard
           ariaLabel={t('pages.opportunities.title')}
           stages={OPPORTUNITY_STAGES}
-          items={importantOnly ? cards.filter((card) => card.is_important) : cards}
+          items={cards.filter((card) => (!importantOnly || card.is_important) && matchesCampaign(card.source_campaign_id, campaignId))}
           stageOf={(card) => card.stage}
           cardClassName={(card) => (card.is_important ? 'border-l-4 border-l-warning' : '')}
           stageLabel={(stage) => t(`codes.opportunityStage.${stage}`)}
@@ -164,6 +174,9 @@ export function OpportunitiesPage() {
                   <p className="truncate text-xs text-muted">{t('pages.opportunities.lossReason', { reason: card.loss_reason_name })}</p>
                 )}
                 <p className="truncate text-xs text-muted">{t('pages.opportunities.createdAt', { date: date.format(new Date(card.created_at)) })}</p>
+                {card.source_campaign_id && (
+                  <p className="truncate text-xs text-muted">{t('campaign.line', { name: card.source_campaign_name ?? card.source_campaign_id })}</p>
+                )}
                 {card.stage === 'WON' && <p className="text-xs text-healthy">{t('pages.opportunities.customer')}</p>}
                 {card.source_lead_id && (
                   <Link to={`/leads/${card.source_lead_id}`} className="mt-1 inline-flex min-h-9 items-center text-xs text-action">

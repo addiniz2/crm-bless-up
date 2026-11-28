@@ -39,6 +39,10 @@ const lead = {
   is_mql: true,
   qualified_at: '2026-11-28T10:00:00Z',
   qualified_by: null,
+  meta_campaign_id: '120210000000001',
+  meta_adset_id: null,
+  meta_adset_name: null,
+  meta_ad_id: null,
   is_important: false,
   ad_budget_fit: true,
   ad_budget_range: null,
@@ -199,5 +203,15 @@ describe('ficha do lead', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('a Meta já recebeu o MQL')
     await user.click(screen.getByRole('button', { name: 'Desqualificar mesmo assim' }))
     expect(api.changeLeadStage).toHaveBeenCalledWith('l1', 'DISQUALIFIED', 'r2')
+  })
+
+  it('mostra a campanha de origem pelo ID e "não identificada" sem campanha', async () => {
+    const { unmount } = renderPage()
+    expect(await screen.findByText('Campanha de origem')).toBeInTheDocument()
+    expect(screen.getByText('120210000000001')).toBeInTheDocument()
+    unmount()
+    api.getLead.mockResolvedValue({ ...lead, meta_campaign_id: null, meta_campaign_name: null })
+    renderPage()
+    expect(await screen.findByText('Campanha não identificada')).toBeInTheDocument()
   })
 })

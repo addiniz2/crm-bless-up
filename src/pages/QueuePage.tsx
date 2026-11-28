@@ -1,3 +1,4 @@
+import { campaignOptions } from '../lib/campaigns'
 import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -46,6 +47,10 @@ export function QueuePage() {
   const { session } = useAuth()
   const me = session?.user.id ?? ''
   const [rows, setRows] = useState<QueueRow[] | null>(() => peekSnapshot<QueueRow[]>('queue'))
+  const campaigns = useMemo(
+    () => campaignOptions(rows ?? [], (row) => row.meta_campaign_id, (row) => row.meta_campaign_name),
+    [rows],
+  )
   const [users, setUsers] = useState<AppUser[]>([])
   const [types, setTypes] = useState<ListItem[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
@@ -132,7 +137,7 @@ export function QueuePage() {
         ))}
       </div>
 
-      <LeadFilters filters={filters} onChange={setFilters} users={users} types={types} />
+      <LeadFilters filters={filters} onChange={setFilters} users={users} types={types} campaigns={campaigns} />
 
       <div className="mb-3 flex items-center justify-end gap-2">
         <label htmlFor="queue-sort" className="text-sm text-muted">

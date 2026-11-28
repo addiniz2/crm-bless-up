@@ -1,3 +1,4 @@
+import { CampaignCard } from '../components/CampaignCard'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -301,6 +302,8 @@ export function LeadDetailPage() {
               <Info label={t('leadDetail.fields.siteForm')}>{siteForm?.form}</Info>
             </dl>
           </div>
+
+          <CampaignCard lead={lead} />
 
           {lead.site_form_id && <MetaEventsCard leadId={lead.id} formatDate={formatDate} />}
 

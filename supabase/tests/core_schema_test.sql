@@ -502,4 +502,46 @@ do $$ begin
   end if;
 end $$;
 
+-- 20261128000003: campanha de origem
+do $$
+declare v jsonb; v_lead uuid; v_plain uuid;
+begin
+  v := public.site_form_start('espanha', '{"full_name":"Eva Camp","instagram_handle":"eva.camp","whatsapp":"34611222666"}',
+    '{"utm_source":"fb","utm_campaign":"Black Friday ES","utm_content":"Empreendedoras 30-45","utm_term":"Video 1","campaign_id":"120210000000011","adset_id":"120210000000012","ad_id":"120210000000013"}');
+  select id into v_lead from public.lead where form_submission_id = (v ->> 'submissionId')::uuid;
+  if (select meta_campaign_name from public.lead where id = v_lead) <> 'Black Friday ES'
+     or (select meta_adset_name from public.lead where id = v_lead) <> 'Empreendedoras 30-45'
+     or (select meta_ad_name from public.lead where id = v_lead) <> 'Video 1' then
+    raise exception 'FALHA: nomes da campanha pelos parâmetros do anúncio';
+  end if;
+  v := public.site_form_start('espanha', '{"full_name":"Fabi Sem","instagram_handle":"fabi.sem","whatsapp":"34611222777"}',
+    '{"utm_source":"newsletter","utm_campaign":"Novembro"}');
+  select id into v_plain from public.lead where form_submission_id = (v ->> 'submissionId')::uuid;
+  if (select meta_campaign_name from public.lead where id = v_plain) is not null then
+    raise exception 'FALHA: UTM sem ID de campanha não vira campanha';
+  end if;
+  if (select meta_campaign_name from public.lead_queue where id = v_lead) <> 'Black Friday ES' then
+    raise exception 'FALHA: campanha na fila';
+  end if;
+end $$;
+
+-- 20261128000003: oportunidade e cliente herdam a campanha do lead de origem
+do $$
+declare v_opp record;
+begin
+  select o.id, o.source_lead_id, o.account_id into v_opp from public.opportunity o where o.source_lead_id is not null limit 1;
+  if v_opp.id is null then raise exception 'FALHA: teste precisa de oportunidade com lead de origem'; end if;
+  perform set_config('crm.stage_change', 'on', true);
+  update public.lead set meta_campaign_id = '120210000000021', meta_campaign_name = 'Campanha Origem' where id = v_opp.source_lead_id;
+  perform set_config('crm.stage_change', 'off', true);
+  if (select source_campaign_name from public.opportunity_board where id = v_opp.id) <> 'Campanha Origem' then
+    raise exception 'FALHA: campanha na oportunidade';
+  end if;
+  if exists (select 1 from public.customer_list where account_id = v_opp.account_id)
+     and (select source_campaign_id from public.customer_list where account_id = v_opp.account_id) is distinct from '120210000000021'
+     and (select source_lead_id from public.customer_list where account_id = v_opp.account_id) = v_opp.source_lead_id then
+    raise exception 'FALHA: campanha no cliente';
+  end if;
+end $$;
+
 select 'TODOS_OS_TESTES_OK' as resultado;

@@ -29,6 +29,8 @@ const row: QueueRow = {
   country: 'ES',
   whatsapp: '34600111222',
   pending_qualification: true,
+  meta_campaign_id: null,
+  meta_campaign_name: null,
   is_important: false,
   stage: 'NEW',
   queue_status: 'NEW',

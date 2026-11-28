@@ -10,6 +10,8 @@ function row(partial: Partial<QueueRow>): QueueRow {
     whatsapp: '34600111222',
     is_important: false,
     pending_qualification: false,
+    meta_campaign_id: null,
+    meta_campaign_name: null,
     stage: 'NEW',
     queue_status: 'NEW',
     owner_id: null,
@@ -72,12 +74,15 @@ describe('Minha fila', () => {
 
   it('filtra por responsável (todos, sem responsável ou a usuária), país e tipo', () => {
     const names = (filtered: QueueRow[]) => filtered.map((r) => r.full_name)
-    expect(names(applyFilters(rows, { owner: 'ALL', country: '', leadTypeId: '', importantOnly: false }))).toEqual(['Ana', 'Bia', 'Caio', 'Duda'])
-    expect(names(applyFilters(rows, { owner: 'me', country: '', leadTypeId: '', importantOnly: false }))).toEqual(['Ana', 'Duda'])
-    expect(names(applyFilters(rows, { owner: 'other', country: '', leadTypeId: '', importantOnly: false }))).toEqual(['Caio'])
-    expect(names(applyFilters(rows, { owner: 'NONE', country: '', leadTypeId: '', importantOnly: false }))).toEqual(['Bia'])
-    expect(names(applyFilters(rows, { owner: 'ALL', country: 'BR', leadTypeId: '', importantOnly: false }))).toEqual(['Caio'])
-    expect(names(applyFilters(rows, { owner: 'ALL', country: '', leadTypeId: 't2', importantOnly: false }))).toEqual(['Duda'])
+    expect(names(applyFilters(rows, { owner: 'ALL', country: '', leadTypeId: '', importantOnly: false, campaignId: '' }))).toEqual(['Ana', 'Bia', 'Caio', 'Duda'])
+    expect(names(applyFilters(rows, { owner: 'me', country: '', leadTypeId: '', importantOnly: false, campaignId: '' }))).toEqual(['Ana', 'Duda'])
+    expect(names(applyFilters(rows, { owner: 'other', country: '', leadTypeId: '', importantOnly: false, campaignId: '' }))).toEqual(['Caio'])
+    expect(names(applyFilters(rows, { owner: 'NONE', country: '', leadTypeId: '', importantOnly: false, campaignId: '' }))).toEqual(['Bia'])
+    expect(names(applyFilters(rows, { owner: 'ALL', country: 'BR', leadTypeId: '', importantOnly: false, campaignId: '' }))).toEqual(['Caio'])
+    expect(names(applyFilters(rows, { owner: 'ALL', country: '', leadTypeId: 't2', importantOnly: false, campaignId: '' }))).toEqual(['Duda'])
+    const withCampaign = rows.map((r) => (r.full_name === 'Ana' ? { ...r, meta_campaign_id: '1202' } : r))
+    expect(names(applyFilters(withCampaign, { ...NO_FILTERS, campaignId: '1202' }))).toEqual(['Ana'])
+    expect(names(applyFilters(withCampaign, { ...NO_FILTERS, campaignId: 'NONE' }))).toEqual(['Bia', 'Caio', 'Duda'])
   })
 
   it('filtra só os marcados como importantes', () => {

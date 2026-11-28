@@ -41,6 +41,8 @@ const card: OpportunityCard = {
   source_lead_name: 'Ana Martínez',
   loss_reason_name: null,
   is_late: false,
+  source_campaign_id: null,
+  source_campaign_name: null,
 }
 
 describe('oportunidades', () => {
