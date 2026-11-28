@@ -494,4 +494,12 @@ begin
 end $$;
 reset role;
 
+-- 20261128000002: link da política de privacidade
+do $$ begin
+  if exists (select 1 from public.site_form where slug in ('espanha','brasil')
+             and definition ->> 'privacyUrl' is distinct from 'https://blessupmkt.com/politica-de-privacidade-bless-up-marketing-integrado/') then
+    raise exception 'FALHA: link da política de privacidade';
+  end if;
+end $$;
+
 select 'TODOS_OS_TESTES_OK' as resultado;
