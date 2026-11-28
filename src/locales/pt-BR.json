@@ -16,8 +16,10 @@
       "leads": "Leads",
       "opportunities": "Oportun.",
       "customers": "Clientes",
-      "settings": "Ajustes"
-    }
+      "settings": "Ajustes",
+      "dashboard": "Painel"
+    },
+    "dashboard": "Painel"
   },
   "login": {
     "title": "Entrar no CRM",
@@ -595,5 +597,44 @@
     "all": "Todas",
     "line": "Campanha: {{name}}",
     "withId": "{{name}} (ID {{id}})"
+  },
+  "dashboard": {
+    "title": "Painel",
+    "subtitle": "Leads que entraram no período e até onde cada um chegou, mesmo que o avanço tenha sido depois.",
+    "period": "Período",
+    "from": "De",
+    "to": "Até",
+    "periods": {
+      "7": "Últimos 7 dias",
+      "30": "Últimos 30 dias",
+      "90": "Últimos 90 dias",
+      "CUSTOM": "Personalizado"
+    },
+    "invalidPeriod": "Escolha a data inicial e a final, com a final igual ou depois da inicial.",
+    "none": "Nenhum ainda",
+    "wonTotal": "{{value}}/mês · {{count}} ganho(s)",
+    "cards": {
+      "new": "Novos",
+      "pending": "{{count}} pendente(s) de qualificação",
+      "mql": "MQL",
+      "disqualified": "Desqualificados",
+      "disqualifiedSplit": "{{fake}} lead falso · {{other}} outros motivos",
+      "meeting": "Reuniões",
+      "offer": "Receberam oferta",
+      "won": "Ganhos",
+      "wonValue": "Mensalidade ganha"
+    },
+    "funnel": {
+      "title": "Funil",
+      "note": "Cada etapa conta quem chegou a ela ou além. A % compara com a etapa anterior.",
+      "rate": "{{rate}}% da etapa anterior",
+      "steps": {
+        "new": "Novos",
+        "qualified": "Qualificados (MQL)",
+        "meeting": "Reunião",
+        "offer": "Oferta",
+        "won": "Ganho"
+      }
+    }
   }
 }

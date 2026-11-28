@@ -11,6 +11,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NewLeadPage } from './pages/NewLeadPage'
 import { OpportunitiesPage } from './pages/OpportunitiesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { DashboardPage } from './pages/DashboardPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { QueuePage } from './pages/QueuePage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
@@ -31,6 +32,7 @@ export function AppRoutes() {
             <Route path="leads/:id" element={<LeadDetailPage />} />
             <Route path="oportunidades" element={<OpportunitiesPage />} />
             <Route path="clientes" element={<CustomersPage />} />
+            <Route path="painel" element={<DashboardPage />} />
             <Route path="busca" element={<SearchPage />} />
             <Route path="configuracoes" element={<PlaceholderPage page="settings" />} />
             <Route path="*" element={<NotFoundPage />} />

@@ -37,6 +37,11 @@ const ICONS = {
       <path d="m12 4 2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 15.8l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z" />
     </Icon>
   ),
+  dashboard: (
+    <Icon>
+      <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
+    </Icon>
+  ),
   settings: (
     <Icon>
       <circle cx="12" cy="12" r="3" />
@@ -57,6 +62,7 @@ const NAV_ITEMS = [
   { to: '/leads', key: 'leads', end: false },
   { to: '/oportunidades', key: 'opportunities', end: false },
   { to: '/clientes', key: 'customers', end: false },
+  { to: '/painel', key: 'dashboard', end: false },
   { to: '/configuracoes', key: 'settings', end: false },
 ] as const
 
@@ -140,7 +146,7 @@ export function Layout() {
         aria-label={t('nav.main')}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {NAV_ITEMS.map((item) => (
             <li key={item.to}>
               <NavLink

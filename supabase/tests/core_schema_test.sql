@@ -544,4 +544,61 @@ begin
   end if;
 end $$;
 
+-- 20261128000004: dashboard por safra de entrada (campanha 999000000000001 isola os dados do teste)
+do $$
+declare
+  v_src uuid := (select id from public.lead_source limit 1);
+  v_fake uuid := (select id from public.reason where kind = 'DISQUALIFICATION' and sends_fake_lead);
+  v_other uuid := (select id from public.reason where kind = 'DISQUALIFICATION' and not sends_fake_lead limit 1);
+  a uuid; b uuid; c uuid; d uuid; e uuid; f uuid; g uuid;
+  v jsonb;
+begin
+  insert into public.lead (full_name, whatsapp, country, lead_type_id, lead_source_id, capture_channel, meta_campaign_id, is_mql, owner_id)
+  values ('Dash A', '34611000001', 'ES', 'aaaaaaaa-0000-0000-0000-000000000001', v_src, 'WEBSITE', '999000000000001', true, '11111111-1111-1111-1111-111111111111') returning id into a;
+  insert into public.lead (full_name, whatsapp, country, lead_type_id, lead_source_id, capture_channel, meta_campaign_id, owner_id)
+  values ('Dash B', '34611000002', 'ES', 'aaaaaaaa-0000-0000-0000-000000000001', v_src, 'WEBSITE', '999000000000001', '11111111-1111-1111-1111-111111111111') returning id into b;
+  insert into public.lead (full_name, whatsapp, country, lead_type_id, lead_source_id, capture_channel, meta_campaign_id)
+  values ('Dash C', '34611000003', 'ES', 'aaaaaaaa-0000-0000-0000-000000000001', v_src, 'WEBSITE', '999000000000001') returning id into c;
+  insert into public.lead (full_name, whatsapp, country, lead_type_id, lead_source_id, capture_channel, meta_campaign_id)
+  values ('Dash D', '34611000004', 'ES', 'aaaaaaaa-0000-0000-0000-000000000001', v_src, 'WEBSITE', '999000000000001') returning id into d;
+  insert into public.lead (full_name, whatsapp, country, lead_type_id, lead_source_id, capture_channel, meta_campaign_id, is_mql)
+  values ('Dash E', '5511911000005', 'BR', 'aaaaaaaa-0000-0000-0000-000000000001', v_src, 'WEBSITE', '999000000000001', true) returning id into e;
+  insert into public.lead (full_name, whatsapp, country, lead_type_id, lead_source_id, capture_channel, meta_campaign_id, created_at)
+  values ('Dash Antigo', '34611000006', 'ES', 'aaaaaaaa-0000-0000-0000-000000000001', v_src, 'WEBSITE', '999000000000001', now() - interval '60 days') returning id into f;
+  insert into public.lead (full_name, whatsapp, country, lead_type_id, lead_source_id, capture_channel, meta_campaign_id, is_test)
+  values ('Dash Teste', '34611000007', 'ES', 'aaaaaaaa-0000-0000-0000-000000000001', v_src, 'WEBSITE', '999000000000001', true) returning id into g;
+
+  -- A: reunião e depois convertido e ganho (EUR); E: convertido e ganho (BRL), sem passar por reunião
+  perform public.change_lead_stage(a, 'MEETING_SCHEDULED');
+  perform public.convert_lead(a, 'Dash A Ltda', 'ORGANIZATION', 500, 'EUR');
+  perform public.change_opportunity_stage((select id from public.opportunity where source_lead_id = a), 'WON');
+  perform public.convert_lead(e, null, 'PERSON', 1500, 'BRL');
+  perform public.change_opportunity_stage((select id from public.opportunity where source_lead_id = e), 'WON');
+  perform public.change_lead_stage(c, 'DISQUALIFIED', v_fake);
+  perform public.change_lead_stage(d, 'DISQUALIFIED', v_other);
+
+  v := public.dashboard_summary(now() - interval '30 days', now() + interval '1 minute', '999000000000001');
+  if (v ->> 'new')::int <> 5 or (v ->> 'pending')::int <> 1 or (v ->> 'mql')::int <> 2
+     or (v ->> 'disqualified')::int <> 2 or (v ->> 'disqualified_fake')::int <> 1 then
+    raise exception 'FALHA: cartões do dashboard %', v;
+  end if;
+  if v -> 'funnel' <> '{"new":5,"qualified":2,"meeting":2,"offer":2,"won":2}'::jsonb then
+    raise exception 'FALHA: funil do dashboard %', v -> 'funnel';
+  end if;
+  if v -> 'won_value' <> '[{"currency":"BRL","count":1,"value":1500},{"currency":"EUR","count":1,"value":500}]'::jsonb then
+    raise exception 'FALHA: ganhos por moeda %', v -> 'won_value';
+  end if;
+  v := public.dashboard_summary(now() - interval '30 days', now() + interval '1 minute', '999000000000001', null, 'BR');
+  if (v ->> 'new')::int <> 1 then raise exception 'FALHA: filtro por país %', v; end if;
+  v := public.dashboard_summary(now() - interval '90 days', now() + interval '1 minute', '999000000000001');
+  if (v ->> 'new')::int <> 6 then raise exception 'FALHA: safra de 90 dias inclui o lead antigo %', v; end if;
+  v := public.dashboard_summary(now() - interval '30 days', now() + interval '1 minute', '999000000000001', 'NONE');
+  if (v ->> 'new')::int <> 3 then raise exception 'FALHA: filtro sem responsável %', v; end if;
+  v := public.dashboard_summary(now() - interval '30 days', now() + interval '1 minute', '999000000000001', '11111111-1111-1111-1111-111111111111');
+  if (v ->> 'new')::int <> 2 then raise exception 'FALHA: filtro por responsável %', v; end if;
+  if not exists (select 1 from public.dashboard_campaigns() where campaign_id = '999000000000001') then
+    raise exception 'FALHA: campanha na lista do dashboard';
+  end if;
+end $$;
+
 select 'TODOS_OS_TESTES_OK' as resultado;
