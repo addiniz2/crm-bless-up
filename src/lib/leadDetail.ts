@@ -261,3 +261,4 @@ export async function qualifyLead(leadId: string): Promise<'LEAD_READ_ONLY' | 'U
   if (!error) return null
   return error.message?.includes('LEAD_READ_ONLY') ? 'LEAD_READ_ONLY' : 'UNKNOWN'
 }
+

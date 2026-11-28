@@ -9,6 +9,8 @@ import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '../auth/context'
+import { leadPrefetchProps } from '../lib/leadPrefetch'
 import { BOARD_STAGES, changeLeadStage, getIndicators, type BoardStage, type Indicators, type Meeting, type StageError } from '../lib/pipeline'
 import { MeetingDialog } from '../components/MeetingDialog'
 import { LeadFilters } from '../components/LeadFilters'
@@ -53,7 +55,9 @@ export function LeadsPage() {
   const navigate = useNavigate()
   const [view, setView] = useState<View>('board')
   const [types, setTypes] = useState<ListItem[]>([])
-  const [filters, setFilters] = useState<QueueFilters>(NO_FILTERS)
+  // Abre filtrado pelo responsável logado (28/11/2026); a usuária troca ou limpa se quiser ver todos
+  const me = useAuth().session?.user.id
+  const [filters, setFilters] = useState<QueueFilters>(() => (me ? { ...NO_FILTERS, owner: me } : NO_FILTERS))
 
   const fetchAll = useCallback(
     () =>
@@ -221,7 +225,7 @@ export function LeadsPage() {
           renderCard={(row) => (
             <div>
               <div className="flex items-start gap-1">
-                <Link to={`/leads/${row.id}`} className="block min-w-0 flex-1 truncate text-sm font-medium text-ink hover:text-action">
+                <Link to={`/leads/${row.id}`} {...leadPrefetchProps(row.id)} className="block min-w-0 flex-1 truncate text-sm font-medium text-ink hover:text-action">
                   {row.full_name}
                 </Link>
                 <ImportantToggle value={row.is_important} name={row.full_name} onChange={(value) => void toggleImportant(row.id, value)} />
@@ -276,7 +280,7 @@ export function LeadsPage() {
         <ul className="divide-y divide-line rounded-card border border-line bg-card">
           {listed.map((row) => (
             <li key={row.id}>
-              <Link to={`/leads/${row.id}`} className="flex flex-col gap-1 p-4 hover:bg-page sm:flex-row sm:items-center sm:justify-between">
+              <Link to={`/leads/${row.id}`} {...leadPrefetchProps(row.id)} className="flex flex-col gap-1 p-4 hover:bg-page sm:flex-row sm:items-center sm:justify-between">
                 <span className="min-w-0">
                   <span className="flex items-center gap-2">
                     <span className="truncate font-medium">{row.full_name}</span>

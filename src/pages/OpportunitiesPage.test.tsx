@@ -1,9 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
+import { AuthContext, type AuthState } from '../auth/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OpportunityCard } from '../lib/opportunities'
 import { OpportunitiesPage } from './OpportunitiesPage'
+
+const auth = { session: { user: { id: 'u1' } }, loading: false, recovering: false } as unknown as AuthState
 
 const api = vi.hoisted(() => ({
   listOpportunities: vi.fn(),
@@ -63,9 +66,11 @@ describe('oportunidades', () => {
 
   it('mostra os totais em aberto separados por moeda', async () => {
     render(
-      <MemoryRouter>
-        <OpportunitiesPage />
-      </MemoryRouter>,
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter>
+          <OpportunitiesPage />
+        </MemoryRouter>
+      </AuthContext.Provider>,
     )
     expect(await screen.findByText(/2 · R\$\s?3\.000,00\/mês/)).toBeInTheDocument()
     expect(screen.getByText(/1 · €\s?450,00\/mês/)).toBeInTheDocument()
@@ -74,14 +79,34 @@ describe('oportunidades', () => {
   it('Perdido pede o motivo antes de mudar a etapa', async () => {
     const user = userEvent.setup()
     render(
-      <MemoryRouter>
-        <OpportunitiesPage />
-      </MemoryRouter>,
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter>
+          <OpportunitiesPage />
+        </MemoryRouter>
+      </AuthContext.Provider>,
     )
     await user.selectOptions((await screen.findAllByLabelText('Etapa de Café Ana'))[0], 'LOST')
     expect(api.changeOpportunityStage).not.toHaveBeenCalled()
     await user.selectOptions(await screen.findByLabelText('Motivo da perda'), 'r1')
     await user.click(screen.getByRole('button', { name: 'Marcar como perdida' }))
     expect(api.changeOpportunityStage).toHaveBeenCalledWith('o1', 'LOST', 'r1')
+  })
+
+  it('abre com o responsável logado e filtra por responsável e país', async () => {
+    const user = userEvent.setup()
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter>
+          <OpportunitiesPage />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+    expect(await screen.findByLabelText('Responsável')).toHaveValue('u1')
+    expect(screen.getAllByText('Café Ana').length).toBeGreaterThan(0)
+    await user.selectOptions(screen.getByLabelText('Responsável'), 'NONE')
+    expect(screen.queryByText('Café Ana')).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Responsável'), 'ALL')
+    await user.selectOptions(screen.getByLabelText('País'), 'PT')
+    expect(screen.queryByText('Café Ana')).not.toBeInTheDocument()
   })
 })

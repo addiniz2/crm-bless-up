@@ -4,6 +4,7 @@ import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { leadPrefetchProps } from '../lib/leadPrefetch'
 import { FilterPanel } from '../components/FilterPanel'
 import { Loading } from '../components/Loading'
 import { CUSTOMER_STATUSES, getCustomerIndicators, listCustomers, type CustomerIndicators, type CustomerRow, type CustomerStatus } from '../lib/customers'
@@ -201,7 +202,7 @@ export function CustomersPage() {
                 <span className="font-semibold">{formatMoney(row.monthly_fee, row.currency, i18n.language)}</span>
                 <Badge tone={STATUS_TONE[row.status]}>{t(`codes.customerStatus.${row.status}`)}</Badge>
                 {row.source_lead_id && (
-                  <Link to={`/leads/${row.source_lead_id}`} className="inline-flex min-h-11 items-center text-action">
+                  <Link to={`/leads/${row.source_lead_id}`} {...leadPrefetchProps(row.source_lead_id)} className="inline-flex min-h-11 items-center text-action">
                     {t('pages.customers.history')}
                   </Link>
                 )}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { listMetaEvents, retryMetaEvent, type MetaEvent } from '../lib/leadDetail'
+import { takeEvents } from '../lib/leadPrefetch'
 import { useToast } from './Toast'
 
 const STATUS_STYLE: Record<MetaEvent['status'], string> = {
@@ -25,8 +26,11 @@ export function MetaEventsCard({ leadId, formatDate }: { leadId: string; formatD
   }, [leadId])
 
   useEffect(() => {
-    load()
-  }, [load])
+    // Primeira carga: aproveita a busca já iniciada junto com a ficha
+    takeEvents(leadId)
+      .then(setEvents)
+      .catch(() => setFailed(true))
+  }, [leadId])
 
   async function retry(id: string) {
     const result = await retryMetaEvent(id)

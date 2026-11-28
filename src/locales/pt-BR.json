@@ -717,6 +717,7 @@
     "nextWeek": "Próxima semana",
     "thisWeek": "Esta semana",
     "emptyTitle": "Nada agendado para os próximos dias",
-    "emptyText": "Registre um contato com próximo passo ou agende uma reunião para planejar a semana."
+    "emptyText": "Registre um contato com próximo passo ou agende uma reunião para planejar a semana.",
+    "weekEmpty": "Nada agendado nesta semana."
   }
 }

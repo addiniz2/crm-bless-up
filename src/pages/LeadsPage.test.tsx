@@ -1,10 +1,13 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
+import { AuthContext, type AuthState } from '../auth/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearAll } from '../lib/cache'
 import type { QueueRow } from '../lib/queue'
 import { LeadsPage } from './LeadsPage'
+
+const auth = { session: { user: { id: 'u1' } }, loading: false, recovering: false } as unknown as AuthState
 
 const api = vi.hoisted(() => ({
   listQueue: vi.fn(),
@@ -29,7 +32,7 @@ function lead(name: string, createdAt: string, nextStepAt: string | null): Queue
     is_important: false,
     stage: 'NEW',
     queue_status: 'NEW',
-    owner_id: null,
+    owner_id: 'u1',
     next_step: null,
     next_step_at: nextStepAt,
     last_contact_at: null,
@@ -61,12 +64,18 @@ describe('Leads > Lista', () => {
   it('ordena a lista como a Minha fila e lembra a escolha', async () => {
     const user = userEvent.setup()
     render(
-      <MemoryRouter>
-        <LeadsPage />
-      </MemoryRouter>,
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter>
+          <LeadsPage />
+        </MemoryRouter>
+      </AuthContext.Provider>,
     )
     await user.click(await screen.findByRole('button', { name: 'Lista' }))
-    const names = () => within(screen.getByRole('list')).getAllByRole('link').map((link) => link.textContent)
+    const names = () =>
+      screen
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+        .filter((text) => /Antiga|Meio|Nova/.test(text ?? ''))
     expect(names()[0]).toContain('Antiga')
     await user.selectOptions(screen.getByLabelText('Ordenar'), 'NEWEST')
     expect(names()[0]).toContain('Nova')
@@ -83,14 +92,34 @@ describe('Leads > Lista', () => {
     ])
     const user = userEvent.setup()
     render(
-      <MemoryRouter>
-        <LeadsPage />
-      </MemoryRouter>,
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter>
+          <LeadsPage />
+        </MemoryRouter>
+      </AuthContext.Provider>,
     )
     await user.click(await screen.findByRole('button', { name: /Reuniões agendadas/ }))
     expect(screen.queryByText('Nova')).not.toBeInTheDocument()
     expect(screen.getByText('Reunião Ana')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Remover filtro Reunião agendada' }))
     expect(await screen.findByText('Nova')).toBeInTheDocument()
+  })
+
+  it('abre filtrado pelo responsável logado e mostra todos ao limpar', async () => {
+    api.listQueue.mockResolvedValue([lead('Minha', '2026-11-10T10:00:00Z', null), { ...lead('Da Jana', '2026-11-11T10:00:00Z', null), owner_id: 'u2' }])
+    api.listUsers.mockResolvedValue([{ id: 'u1', full_name: 'Atila' }, { id: 'u2', full_name: 'Jana' }])
+    const user = userEvent.setup()
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter>
+          <LeadsPage />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Lista' }))
+    expect(screen.getByText('Minha')).toBeInTheDocument()
+    expect(screen.queryByText('Da Jana')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Remover filtro Atila/ }))
+    expect(await screen.findByText('Da Jana')).toBeInTheDocument()
   })
 })

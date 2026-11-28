@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { leadPrefetchProps } from '../lib/leadPrefetch'
 import { useAuth } from '../auth/context'
 import { Badge } from '../components/Badge'
 import { Dialog } from '../components/Dialog'
@@ -59,6 +60,8 @@ export function AgendaPage() {
   const scoped = useMemo(() => (rows ?? []).filter((row) => scope === 'team' || row.owner_id === me), [rows, scope, me])
   const buckets = useMemo(() => agendaBuckets(scoped, now), [scoped, now])
   const week = useMemo(() => weekColumns(scoped, weekStart), [scoped, weekStart])
+  // Na visão Semana, atrasados de semanas anteriores não aparecem na grade: entram num bloco acima dela
+  const olderOverdue = weekStart <= now ? buckets.overdue.filter((row) => new Date(row.next_step_at) < weekStart) : []
   const ownerName = (id: string | null) => users.find((user) => user.id === id)?.full_name
 
   const time = new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit' })
@@ -134,6 +137,9 @@ export function AgendaPage() {
                 →
               </button>
             </div>
+            {/* Atrasados ficam em semanas passadas: aparecem aqui em cima para não sumirem da visão Semana */}
+            {olderOverdue.length > 0 && <Section {...itemProps} title={t('agenda.overdue')} items={olderOverdue} overdue tone="text-risk" />}
+            {week.every((column) => column.rows.length === 0) && <p className="mb-3 text-sm text-muted">{t('agenda.weekEmpty')}</p>}
             <div className="grid grid-cols-7 gap-2">
               {week.map(({ day, rows: dayRows }) => {
                 const isToday = day.getTime() === today.getTime()
@@ -144,7 +150,7 @@ export function AgendaPage() {
                       {dayRows.map((row) => (
                         <li key={row.id}>
                           <Link
-                            to={`/leads/${row.id}`}
+                            to={`/leads/${row.id}`} {...leadPrefetchProps(row.id)}
                             state={{ from: '/agenda' }}
                             title={row.next_step ?? undefined}
                             className={`block rounded-lg border px-2 py-1.5 text-xs hover:border-action ${
@@ -268,7 +274,7 @@ function Item({ row, overdue = false, showOwner, ownerName, onAction }: ItemProp
         </span>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Link to={`/leads/${row.id}`} state={{ from: '/agenda' }} className="truncate font-medium text-action hover:underline">
+            <Link to={`/leads/${row.id}`} {...leadPrefetchProps(row.id)} state={{ from: '/agenda' }} className="truncate font-medium text-action hover:underline">
               {row.full_name}
             </Link>
             {meeting && <Badge tone={LEAD_STAGE_TONE[row.stage]}>{t('agenda.meeting')}</Badge>}

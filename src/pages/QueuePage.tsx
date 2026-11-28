@@ -8,6 +8,7 @@ import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { leadPrefetchProps } from '../lib/leadPrefetch'
 import { useAuth } from '../auth/context'
 import { ContactDialog, ConversationDialog } from '../components/LeadActionDialogs'
 import { LeadFilters } from '../components/LeadFilters'
@@ -182,7 +183,7 @@ export function QueuePage() {
                   <ImportantToggle value={row.is_important} name={row.full_name} onChange={(value) => void toggleImportant(row.id, value)} />
                   <div className="min-w-0">
                   <span className="flex min-w-0 items-center gap-2">
-                    <Link to={`/leads/${row.id}`} state={{ from: '/' }} className="block truncate font-medium text-action underline-offset-2 hover:underline">
+                    <Link to={`/leads/${row.id}`} {...leadPrefetchProps(row.id)} state={{ from: '/' }} className="block truncate font-medium text-action underline-offset-2 hover:underline">
                       {row.full_name}
                     </Link>
                     {row.pending_qualification && <QualificationBadge isMql={null} />}
@@ -280,7 +281,7 @@ export function QueuePage() {
                     {t('leadDetail.actions.registerContact')}
                   </button>
                   <Link
-                    to={`/leads/${row.id}`}
+                    to={`/leads/${row.id}`} {...leadPrefetchProps(row.id)}
                     state={{ from: '/' }}
                     aria-label={t('pages.queue.openLeadOf', { name: row.full_name })}
                     className={`${quickAction} border-line text-ink-soft hover:bg-page`}

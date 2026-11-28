@@ -7,12 +7,14 @@ import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { leadPrefetchProps } from '../lib/leadPrefetch'
 import { Dialog } from '../components/Dialog'
 import { Loading } from '../components/Loading'
 import { StageBoard } from '../components/StageBoard'
 import { ImportantToggle } from '../components/ImportantToggle'
 import { useToast } from '../components/Toast'
-import type { ListItem } from '../lib/leads'
+import { COUNTRIES, type ListItem } from '../lib/leads'
+import { useAuth } from '../auth/context'
 import {
   OPPORTUNITY_STAGES,
   changeOpportunityStage,
@@ -27,7 +29,10 @@ import {
   type OpportunityStage,
 } from '../lib/opportunities'
 import { listReasons } from '../lib/pipeline'
-import { listUsers, type AppUser } from '../lib/queue'
+import { listUsers, type AppUser, type OwnerFilter } from '../lib/queue'
+
+const filterSelectClass =
+  'mt-1 block min-h-11 w-full rounded-lg border border-line bg-card px-3 text-base text-ink focus:border-action focus:outline-none'
 
 const inputClass =
   'mt-1 block min-h-11 w-full rounded-lg border border-line bg-card px-3 text-base text-ink focus:border-action focus:outline-none'
@@ -66,6 +71,10 @@ export function OpportunitiesPage() {
 
   const toast = useToast()
   const [importantOnly, setImportantOnly] = useState(false)
+  // Abre filtrado pelo responsável logado (28/11/2026); a usuária troca para ver os outros
+  const me = useAuth().session?.user.id
+  const [owner, setOwner] = useState<OwnerFilter>(() => me ?? 'ALL')
+  const [country, setCountry] = useState('')
   const [campaignId, setCampaignId] = useState('')
   const campaigns = useMemo(
     () => campaignOptions(cards ?? [], (card) => card.source_campaign_id, (card) => card.source_campaign_name),
@@ -136,6 +145,29 @@ export function OpportunitiesPage() {
 
       {cards && cards.length > 0 && (
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-4">
+          <label className="text-sm text-ink-soft sm:w-56">
+            {t('pages.queue.owner')}
+            <select value={owner} onChange={(e) => setOwner(e.target.value)} className={filterSelectClass}>
+              <option value="ALL">{t('pages.queue.ownerAll')}</option>
+              <option value="NONE">{t('pages.queue.unassigned')}</option>
+              {users.map((user) => (
+                <option key={user.id} value={user.id}>
+                  {user.full_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm text-ink-soft sm:w-44">
+            {t('pages.queue.country')}
+            <select value={country} onChange={(e) => setCountry(e.target.value)} className={filterSelectClass}>
+              <option value="">{t('pages.queue.all')}</option>
+              {COUNTRIES.map((code) => (
+                <option key={code} value={code}>
+                  {t(`codes.country.${code}`)}
+                </option>
+              ))}
+            </select>
+          </label>
           <CampaignSelect value={campaignId} onChange={setCampaignId} campaigns={campaigns} className="text-sm text-ink-soft sm:w-72" />
           <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-soft">
             <input type="checkbox" checked={importantOnly} onChange={(e) => setImportantOnly(e.target.checked)} className="h-4 w-4" />
@@ -148,7 +180,13 @@ export function OpportunitiesPage() {
         <StageBoard
           ariaLabel={t('pages.opportunities.title')}
           stages={OPPORTUNITY_STAGES}
-          items={cards.filter((card) => (!importantOnly || card.is_important) && matchesCampaign(card.source_campaign_id, campaignId))}
+          items={cards.filter(
+            (card) =>
+              (!importantOnly || card.is_important) &&
+              matchesCampaign(card.source_campaign_id, campaignId) &&
+              (owner === 'ALL' || (owner === 'NONE' ? card.owner_id === null : card.owner_id === owner)) &&
+              (!country || card.country === country),
+          )}
           stageOf={(card) => card.stage}
           cardClassName={(card) => (card.is_important ? 'border-l-4 border-l-warning' : '')}
           stageLabel={(stage) => t(`codes.opportunityStage.${stage}`)}
@@ -187,7 +225,7 @@ export function OpportunitiesPage() {
                 )}
                 {card.stage === 'WON' && <p className="text-xs text-healthy">{t('pages.opportunities.customer')}</p>}
                 {card.source_lead_id && (
-                  <Link to={`/leads/${card.source_lead_id}`} className="mt-1 inline-flex min-h-9 items-center text-xs text-action">
+                  <Link to={`/leads/${card.source_lead_id}`} {...leadPrefetchProps(card.source_lead_id)} className="mt-1 inline-flex min-h-9 items-center text-xs text-action">
                     {t('pages.opportunities.fromLead')}
                   </Link>
                 )}

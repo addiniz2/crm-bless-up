@@ -107,4 +107,16 @@ describe('Agenda', () => {
     expect(api.rescheduleNextStep).toHaveBeenCalledWith('l1', at(1, 10))
     expect(api.listQueue).toHaveBeenCalledTimes(2)
   })
+
+  it('na visão Semana troca entre Minha agenda e Toda a equipe', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Ana Atrasada')
+    await user.click(screen.getByRole('button', { name: 'Semana' }))
+    await user.click(screen.getByRole('button', { name: 'Toda a equipe' }))
+    expect(screen.getAllByText('Carla da Jana').length).toBeGreaterThan(0)
+    await user.click(screen.getByRole('button', { name: 'Minha agenda' }))
+    expect(screen.getByRole('button', { name: 'Minha agenda' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByText('Carla da Jana')).not.toBeInTheDocument()
+  })
 })

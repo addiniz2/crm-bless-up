@@ -3,6 +3,7 @@ import { LEAD_STAGE_TONE } from '../lib/badges'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { leadPrefetchProps } from '../lib/leadPrefetch'
 import { formatStoredWhatsapp } from '../lib/phone'
 import { searchLeads, type SearchResult } from '../lib/search'
 
@@ -57,7 +58,7 @@ export function SearchPage() {
         <ul className="divide-y divide-line rounded-card border border-line bg-card" aria-live="polite">
           {results.map((row) => (
             <li key={row.id}>
-              <Link to={`/leads/${row.id}`} className="flex flex-col gap-1 p-4 hover:bg-page sm:flex-row sm:items-center sm:justify-between">
+              <Link to={`/leads/${row.id}`} {...leadPrefetchProps(row.id)} className="flex flex-col gap-1 p-4 hover:bg-page sm:flex-row sm:items-center sm:justify-between">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{row.full_name}</span>
                   <span className="block truncate text-sm text-muted">

@@ -4,7 +4,7 @@ import { LEAD_STAGE_TONE } from '../lib/badges'
 import { OwnerTag } from '../components/OwnerTag'
 import { Loading } from '../components/Loading'
 import { CampaignCard } from '../components/CampaignCard'
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Dialog } from '../components/Dialog'
@@ -14,6 +14,7 @@ import { QualificationBadge } from '../components/QualificationBadge'
 import { useToast } from '../components/Toast'
 import { ContactDialog, ConversationDialog, DeliveryConfirmation } from '../components/LeadActionDialogs'
 import { currencyOf } from '../lib/leads'
+import { rememberEvents, takeLeadBundle } from '../lib/leadPrefetch'
 import { ACCOUNT_KINDS, CURRENCIES, convertLead, type AccountKind, type ConvertError, type Currency } from '../lib/opportunities'
 import {
   updateContact,
@@ -70,18 +71,27 @@ export function LeadDetailPage() {
     }
   }
 
-  const fetchAll = useCallback(
-    () =>
-      Promise.all([getLead(id), getTimeline(id), listUsers()])
-        .then(([detail, items, appUsers]) => {
+  // Primeira carga usa a busca antecipada (iniciada ao tocar no nome do lead); depois de uma ação, busca de novo.
+  const firstLoad = useRef(true)
+  const fetchAll = useCallback(() => {
+    let data: Promise<[LeadDetail | null, TimelineItem[]]>
+    if (firstLoad.current) {
+      firstLoad.current = false
+      const bundle = takeLeadBundle(id)
+      rememberEvents(id, bundle.events)
+      data = bundle.data
+    } else {
+      data = Promise.all([getLead(id), getTimeline(id)])
+    }
+    return Promise.all([data, listUsers()])
+        .then(([[detail, items], appUsers]) => {
           setLead(detail)
           setTimeline(items)
           setUsers(appUsers)
           setFailed(false)
         })
-        .catch(() => setFailed(true)),
-    [id],
-  )
+        .catch(() => setFailed(true))
+  }, [id])
 
   useEffect(() => {
     void fetchAll()
