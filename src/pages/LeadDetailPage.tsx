@@ -1,3 +1,4 @@
+import { Loading } from '../components/Loading'
 import { CampaignCard } from '../components/CampaignCard'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -95,7 +96,7 @@ export function LeadDetailPage() {
       </div>
     )
   }
-  if (lead === undefined) return <p className="text-muted">{t('app.loading')}</p>
+  if (lead === undefined) return <Loading rows={4} />
   if (lead === null) {
     return (
       <div>
@@ -200,7 +201,8 @@ export function LeadDetailPage() {
       )}
 
       {!closed && (
-        <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        // Computador: ações fixas no topo ao rolar a ficha (28/11/2026)
+        <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap md:sticky md:top-0 md:z-20 md:border-b md:border-line md:bg-page/95 md:py-3 md:backdrop-blur">
           {lead.is_mql !== true && (
             <button
               type="button"
@@ -398,6 +400,44 @@ export function LeadDetailPage() {
       {panel === 'convert' && <ConvertDialog lead={lead} onClose={() => setPanel(null)} />}
       {panel === 'editContact' && <EditContactDialog lead={lead} onClose={() => setPanel(null)} onDone={fetchAll} />}
       {panel === 'disqualify' && <DisqualifyDialog leadId={lead.id} isMql={lead.is_mql === true && lead.site_form_id !== null} onClose={() => setPanel(null)} onDone={fetchAll} />}
+
+      {!closed && (
+        <>
+          {/* Celular: as três ações mais usadas ficam fixas acima da barra de navegação (28/11/2026) */}
+          <div className="h-16 md:hidden" aria-hidden="true" />
+          <div
+            role="toolbar"
+            aria-label={t('leadDetail.actionsBar')}
+            className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-20 grid grid-cols-3 gap-2 border-t border-line bg-card/95 p-2 backdrop-blur md:hidden"
+          >
+            <button
+              type="button"
+              onClick={() => setPanel('conversation')}
+              disabled={!lead.whatsapp || lead.whatsapp_status === 'INVALID'}
+              className={`${actionClass} bg-action px-2 text-white`}
+            >
+              {t('leadDetail.actionsShort.whatsapp')}
+            </button>
+            <button type="button" onClick={() => setPanel('contact')} className={`${actionClass} border border-action px-2 text-action`}>
+              {t('leadDetail.actionsShort.contact')}
+            </button>
+            {lead.is_mql !== true ? (
+              <button
+                type="button"
+                onClick={() => void qualify()}
+                disabled={qualifying}
+                className={`${actionClass} border border-healthy bg-healthy/10 px-2 text-healthy`}
+              >
+                {t('leadDetail.actionsShort.qualify')}
+              </button>
+            ) : (
+              <button type="button" onClick={() => setPanel('disqualify')} className={`${actionClass} border border-line px-2 text-ink-soft`}>
+                {t('leadDetail.actionsShort.disqualify')}
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </section>
   )
 

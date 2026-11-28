@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { COUNTRIES, type ListItem } from '../lib/leads'
-import { FilterPanel } from './FilterPanel'
-import type { AppUser, QueueFilters } from '../lib/queue'
+import { FilterPanel, type FilterChip } from './FilterPanel'
+import { NO_FILTERS, type AppUser, type QueueFilters } from '../lib/queue'
+import { NO_CAMPAIGN } from '../lib/campaigns'
 import { CampaignSelect } from './CampaignSelect'
 import type { CampaignOption } from '../lib/campaigns'
 
@@ -23,11 +24,32 @@ export function LeadFilters({
   campaigns: CampaignOption[]
 }) {
   const { t } = useTranslation()
-  const active =
-    Number(filters.owner !== 'ALL') + Number(filters.country !== '') + Number(filters.leadTypeId !== '') + Number(filters.importantOnly) + Number(filters.campaignId !== '')
+  const set = (patch: Partial<QueueFilters>) => onChange({ ...filters, ...patch })
+  const chips: FilterChip[] = []
+  if (filters.stage) chips.push({ key: 'stage', label: t(`codes.leadStage.${filters.stage}`), onRemove: () => set({ stage: '' }) })
+  if (filters.enteredThisWeek) chips.push({ key: 'week', label: t('filters.enteredThisWeek'), onRemove: () => set({ enteredThisWeek: false }) })
+  if (filters.owner !== 'ALL')
+    chips.push({
+      key: 'owner',
+      label: filters.owner === 'NONE' ? t('pages.queue.unassigned') : (users.find((u) => u.id === filters.owner)?.full_name ?? t('pages.queue.owner')),
+      onRemove: () => set({ owner: 'ALL' }),
+    })
+  if (filters.country) chips.push({ key: 'country', label: t(`codes.country.${filters.country}`), onRemove: () => set({ country: '' }) })
+  if (filters.leadTypeId)
+    chips.push({ key: 'type', label: types.find((item) => item.id === filters.leadTypeId)?.name ?? t('pages.queue.leadType'), onRemove: () => set({ leadTypeId: '' }) })
+  if (filters.campaignId)
+    chips.push({
+      key: 'campaign',
+      label:
+        filters.campaignId === NO_CAMPAIGN
+          ? t('campaign.none')
+          : t('campaign.line', { name: campaigns.find((item) => item.id === filters.campaignId)?.name ?? filters.campaignId }),
+      onRemove: () => set({ campaignId: '' }),
+    })
+  if (filters.importantOnly) chips.push({ key: 'important', label: t('important.onlyImportant'), onRemove: () => set({ importantOnly: false }) })
 
   return (
-    <FilterPanel active={active}>
+    <FilterPanel active={chips.length} chips={chips} onClear={() => onChange(NO_FILTERS)}>
         <label className="text-sm text-ink-soft">
           {t('pages.queue.owner')}
           <select value={filters.owner} onChange={(e) => onChange({ ...filters, owner: e.target.value })} className={selectClass}>

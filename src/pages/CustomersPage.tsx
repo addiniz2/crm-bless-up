@@ -95,7 +95,27 @@ export function CustomersPage() {
         </div>
       )}
 
-      <FilterPanel active={Number(search.trim() !== '') + Number(status !== '') + Number(owner !== 'ALL')}>
+      <FilterPanel
+        active={Number(search.trim() !== '') + Number(status !== '') + Number(owner !== 'ALL')}
+        chips={[
+          ...(search.trim() ? [{ key: 'search', label: `“${search.trim()}”`, onRemove: () => setSearch('') }] : []),
+          ...(status ? [{ key: 'status', label: t(`codes.customerStatus.${status}`), onRemove: () => setStatus('') }] : []),
+          ...(owner !== 'ALL'
+            ? [
+                {
+                  key: 'owner',
+                  label: owner === 'NONE' ? t('pages.queue.unassigned') : (users.find((u) => u.id === owner)?.full_name ?? t('pages.queue.owner')),
+                  onRemove: () => setOwner('ALL'),
+                },
+              ]
+            : []),
+        ]}
+        onClear={() => {
+          setSearch('')
+          setStatus('')
+          setOwner('ALL')
+        }}
+      >
         <label className="text-sm text-ink-soft">
           {t('pages.customers.search')}
           <input
@@ -135,7 +155,7 @@ export function CustomersPage() {
         </label>
       </FilterPanel>
 
-      {!rows && !failed && <Loading />}
+      {!rows && !failed && <Loading rows={5} />}
 
       {rows && visible.length === 0 && (
         <div className="rounded-card border border-line bg-card p-6 text-muted">

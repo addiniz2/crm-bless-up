@@ -1,8 +1,10 @@
+import { OwnerAvatar } from '../components/OwnerAvatar'
+import { RelativeTime } from '../components/RelativeTime'
 import { SortSelect } from '../components/SortSelect'
 import { campaignOptions } from '../lib/campaigns'
 import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BOARD_STAGES, changeLeadStage, getIndicators, type BoardStage, type Indicators, type StageError } from '../lib/pipeline'
 import { LeadFilters } from '../components/LeadFilters'
@@ -32,7 +34,7 @@ type View = 'board' | 'list'
 // Leads (BU-09): indicadores, kanban por etapa com arrastar (computador) e seletor de etapa (celular e teclado).
 // A mudança de etapa passa pela função do banco, que grava o histórico.
 export function LeadsPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const location = useLocation()
   const justCreated = Boolean((location.state as { created?: string } | null)?.created)
   const [rows, setRows] = useState<QueueRow[] | null>(() => peekSnapshot<QueueRow[]>('queue'))
@@ -44,6 +46,7 @@ export function LeadsPage() {
   const [indicators, setIndicators] = useState<Indicators | null>(() => peekSnapshot<Indicators>('leadIndicators'))
   const [failed, setFailed] = useState(false)
   const [stageError, setStageError] = useState<StageError | null>(null)
+  const navigate = useNavigate()
   const [view, setView] = useState<View>('board')
   const [types, setTypes] = useState<ListItem[]>([])
   const [filters, setFilters] = useState<QueueFilters>(NO_FILTERS)
@@ -69,7 +72,6 @@ export function LeadsPage() {
   }, [fetchAll])
 
   const toast = useToast()
-  const shortDate = new Intl.DateTimeFormat(i18n.language, { day: '2-digit', month: '2-digit' })
 
   // Marcador Importante: muda na tela na hora e grava; se falhar, volta e avisa
   async function toggleImportant(id: string, value: boolean) {
@@ -101,6 +103,19 @@ export function LeadsPage() {
   const listed = useMemo(() => (visible ? sortRows(visible, sort) : null), [visible, sort])
   const ownerName = (id: string | null) => users.find((user) => user.id === id)?.full_name
 
+  function openIndicator(key: 'in_funnel' | 'new_this_week' | 'meetings_scheduled' | 'converted_this_month') {
+    if (key === 'converted_this_month') {
+      navigate('/oportunidades')
+      return
+    }
+    if (key === 'in_funnel') setFilters(NO_FILTERS)
+    if (key === 'new_this_week') setFilters({ ...NO_FILTERS, enteredThisWeek: true })
+    if (key === 'meetings_scheduled') {
+      setFilters({ ...NO_FILTERS, stage: 'MEETING_SCHEDULED' })
+      setView('list')
+    }
+  }
+
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -110,15 +125,28 @@ export function LeadsPage() {
         </Link>
       </div>
 
+      {!indicators && !failed && (
+        <div className="mb-4">
+          <Loading variant="cards" />
+        </div>
+      )}
       {indicators && (
-        <dl className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <ul className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
           {(['in_funnel', 'new_this_week', 'meetings_scheduled', 'converted_this_month'] as const).map((key) => (
-            <div key={key} className="rounded-card border border-line bg-card p-4">
-              <dt className="text-sm text-muted">{t(`pages.leads.indicators.${key}`)}</dt>
-              <dd className="mt-1 text-2xl font-semibold">{indicators[key]}</dd>
-            </div>
+            <li key={key}>
+              {/* Cartões clicáveis (28/11/2026): aplicam o filtro correspondente; convertidos levam a Oportunidades */}
+              <button
+                type="button"
+                onClick={() => openIndicator(key)}
+                className="h-full w-full rounded-card border border-line bg-card p-4 text-left transition hover:border-action hover:shadow-sm focus-visible:border-action"
+              >
+                <span className="block text-sm text-muted">{t(`pages.leads.indicators.${key}`)}</span>
+                <span className="mt-1 block text-2xl font-semibold">{indicators[key]}</span>
+                <span className="mt-1 block text-xs text-action">{t(`pages.leads.indicatorAction.${key}`)}</span>
+              </button>
+            </li>
           ))}
-        </dl>
+        </ul>
       )}
 
       {justCreated && (
@@ -156,7 +184,7 @@ export function LeadsPage() {
 
       <LeadFilters filters={filters} onChange={setFilters} users={users} types={types} campaigns={campaigns} />
 
-      {!rows && !failed && <Loading />}
+      {!rows && !failed && <Loading variant={view === 'board' ? 'board' : 'list'} rows={6} />}
 
       {visible && visible.length === 0 && (
         <div className="rounded-card border border-line bg-card p-6 text-muted">
@@ -184,11 +212,13 @@ export function LeadsPage() {
               <p className="truncate text-xs text-muted">
                 {[row.company_name, row.lead_type_name, row.country && t(`codes.country.${row.country}`)].filter(Boolean).join(' · ')}
               </p>
-              <p className={`mt-1 truncate text-xs ${row.owner_id ? 'text-ink-soft' : 'text-warning'}`}>
-                {ownerName(row.owner_id) ?? t('pages.queue.unassigned')}
-                {row.is_overdue && <span className="ml-1 text-risk">· {t('pages.queue.overdue')}</span>}
-              </p>
-              <p className="truncate text-xs text-muted">{t('pages.leads.createdAt', { date: shortDate.format(new Date(row.created_at)) })}</p>
+              <div className="mt-2 flex items-center gap-2 text-xs">
+                <OwnerAvatar name={ownerName(row.owner_id)} />
+                <span className="min-w-0 truncate text-muted">
+                  {t('pages.leads.entered')} <RelativeTime value={row.created_at} />
+                </span>
+                {row.is_overdue && <span className="shrink-0 text-risk">· {t('pages.queue.overdue')}</span>}
+              </div>
               {row.meta_campaign_id && (
                 <p className="truncate text-xs text-muted">{t('campaign.line', { name: row.meta_campaign_name ?? row.meta_campaign_id })}</p>
               )}
@@ -247,7 +277,8 @@ export function LeadsPage() {
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-sm">
                   <span className="rounded-full bg-selected px-2.5 py-1 text-action">{t(`codes.leadStage.${row.stage}`)}</span>
-                  <span className={row.owner_id ? 'text-muted' : 'text-warning'}>{ownerName(row.owner_id) ?? t('pages.queue.unassigned')}</span>
+                  <RelativeTime value={row.created_at} className="text-xs text-muted" />
+                  <OwnerAvatar name={ownerName(row.owner_id)} />
                 </span>
               </Link>
             </li>

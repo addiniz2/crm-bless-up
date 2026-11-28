@@ -1,3 +1,5 @@
+import { OwnerAvatar } from '../components/OwnerAvatar'
+import { RelativeTime } from '../components/RelativeTime'
 import { CampaignSelect } from '../components/CampaignSelect'
 import { campaignOptions, matchesCampaign } from '../lib/campaigns'
 import { peekSnapshot, saveSnapshot } from '../lib/cache'
@@ -125,7 +127,7 @@ export function OpportunitiesPage() {
         </div>
       )}
 
-      {!cards && !failed && <Loading />}
+      {!cards && !failed && <Loading variant="board" />}
 
       {cards && cards.length === 0 && (
         <div className="rounded-card border border-line bg-card p-6 text-muted">{t('pages.opportunities.empty')}</div>
@@ -161,7 +163,7 @@ export function OpportunitiesPage() {
                 </div>
                 <p className="text-sm font-semibold text-ink-soft">{money(card.monthly_value, card.currency)}</p>
                 <p className="truncate text-xs text-muted">
-                  {[card.contact_name, t(`codes.country.${card.country}`), ownerName(card.owner_id)].filter(Boolean).join(' · ')}
+                  {[card.contact_name, t(`codes.country.${card.country}`)].filter(Boolean).join(' · ')}
                 </p>
                 {card.expected_close_date && !closed && (
                   <p className={`truncate text-xs ${card.is_late ? 'text-risk' : 'text-muted'}`}>
@@ -173,7 +175,12 @@ export function OpportunitiesPage() {
                 {card.stage === 'LOST' && card.loss_reason_name && (
                   <p className="truncate text-xs text-muted">{t('pages.opportunities.lossReason', { reason: card.loss_reason_name })}</p>
                 )}
-                <p className="truncate text-xs text-muted">{t('pages.opportunities.createdAt', { date: date.format(new Date(card.created_at)) })}</p>
+                <div className="mt-1 flex items-center gap-2 text-xs text-muted">
+                  <OwnerAvatar name={ownerName(card.owner_id)} />
+                  <span className="min-w-0 truncate">
+                    {t('pages.opportunities.created')} <RelativeTime value={card.created_at} />
+                  </span>
+                </div>
                 {card.source_campaign_id && (
                   <p className="truncate text-xs text-muted">{t('campaign.line', { name: card.source_campaign_name ?? card.source_campaign_id })}</p>
                 )}

@@ -1,3 +1,5 @@
+import { OwnerAvatar } from '../components/OwnerAvatar'
+import { RelativeTime } from '../components/RelativeTime'
 import { SortSelect } from '../components/SortSelect'
 import { campaignOptions } from '../lib/campaigns'
 import { peekSnapshot, saveSnapshot } from '../lib/cache'
@@ -162,7 +164,7 @@ export function QueuePage() {
         </p>
       )}
 
-      {!rows && !loadFailed && <Loading />}
+      {!rows && !loadFailed && <Loading rows={6} />}
 
       {rows && visible.length === 0 && (
         <div className="rounded-card border border-line bg-card p-6 text-muted">{t('pages.queue.emptyTab')}</div>
@@ -180,6 +182,7 @@ export function QueuePage() {
                   <ImportantToggle value={row.is_important} name={row.full_name} onChange={(value) => void toggleImportant(row.id, value)} />
                   <div className="min-w-0">
                   <span className="flex min-w-0 items-center gap-2">
+                    <OwnerAvatar name={users.find((user) => user.id === row.owner_id)?.full_name} />
                     <Link to={`/leads/${row.id}`} state={{ from: '/' }} className="block truncate font-medium text-action underline-offset-2 hover:underline">
                       {row.full_name}
                     </Link>
@@ -215,7 +218,9 @@ export function QueuePage() {
               <dl className="mt-3 grid grid-cols-1 gap-1 text-sm sm:grid-cols-3">
                 <div className="flex gap-1">
                   <dt className="text-muted">{t('pages.queue.createdAt')}:</dt>
-                  <dd>{dateTime.format(new Date(row.created_at))}</dd>
+                  <dd>
+                    <RelativeTime value={row.created_at} />
+                  </dd>
                 </div>
                 <div className="flex gap-1">
                   <dt className="text-muted">{t('pages.queue.lastContact')}:</dt>

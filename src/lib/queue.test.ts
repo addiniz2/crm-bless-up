@@ -74,15 +74,26 @@ describe('Minha fila', () => {
 
   it('filtra por responsável (todos, sem responsável ou a usuária), país e tipo', () => {
     const names = (filtered: QueueRow[]) => filtered.map((r) => r.full_name)
-    expect(names(applyFilters(rows, { owner: 'ALL', country: '', leadTypeId: '', importantOnly: false, campaignId: '' }))).toEqual(['Ana', 'Bia', 'Caio', 'Duda'])
-    expect(names(applyFilters(rows, { owner: 'me', country: '', leadTypeId: '', importantOnly: false, campaignId: '' }))).toEqual(['Ana', 'Duda'])
-    expect(names(applyFilters(rows, { owner: 'other', country: '', leadTypeId: '', importantOnly: false, campaignId: '' }))).toEqual(['Caio'])
-    expect(names(applyFilters(rows, { owner: 'NONE', country: '', leadTypeId: '', importantOnly: false, campaignId: '' }))).toEqual(['Bia'])
-    expect(names(applyFilters(rows, { owner: 'ALL', country: 'BR', leadTypeId: '', importantOnly: false, campaignId: '' }))).toEqual(['Caio'])
-    expect(names(applyFilters(rows, { owner: 'ALL', country: '', leadTypeId: 't2', importantOnly: false, campaignId: '' }))).toEqual(['Duda'])
+    expect(names(applyFilters(rows, { owner: 'ALL', country: '', leadTypeId: '', importantOnly: false, campaignId: '', stage: '', enteredThisWeek: false }))).toEqual(['Ana', 'Bia', 'Caio', 'Duda'])
+    expect(names(applyFilters(rows, { owner: 'me', country: '', leadTypeId: '', importantOnly: false, campaignId: '', stage: '', enteredThisWeek: false }))).toEqual(['Ana', 'Duda'])
+    expect(names(applyFilters(rows, { owner: 'other', country: '', leadTypeId: '', importantOnly: false, campaignId: '', stage: '', enteredThisWeek: false }))).toEqual(['Caio'])
+    expect(names(applyFilters(rows, { owner: 'NONE', country: '', leadTypeId: '', importantOnly: false, campaignId: '', stage: '', enteredThisWeek: false }))).toEqual(['Bia'])
+    expect(names(applyFilters(rows, { owner: 'ALL', country: 'BR', leadTypeId: '', importantOnly: false, campaignId: '', stage: '', enteredThisWeek: false }))).toEqual(['Caio'])
+    expect(names(applyFilters(rows, { owner: 'ALL', country: '', leadTypeId: 't2', importantOnly: false, campaignId: '', stage: '', enteredThisWeek: false }))).toEqual(['Duda'])
     const withCampaign = rows.map((r) => (r.full_name === 'Ana' ? { ...r, meta_campaign_id: '1202' } : r))
     expect(names(applyFilters(withCampaign, { ...NO_FILTERS, campaignId: '1202' }))).toEqual(['Ana'])
     expect(names(applyFilters(withCampaign, { ...NO_FILTERS, campaignId: 'NONE' }))).toEqual(['Bia', 'Caio', 'Duda'])
+  })
+
+  it('filtra pela etapa e pelos que entraram nesta semana (a partir de segunda 00h UTC)', () => {
+    const names = (filtered: QueueRow[]) => filtered.map((r) => r.full_name)
+    const list = [
+      row({ full_name: 'Segunda', created_at: '2026-11-23T00:00:00Z', stage: 'MEETING_SCHEDULED' }),
+      row({ full_name: 'Domingo', created_at: '2026-11-22T23:59:00Z', stage: 'NEW' }),
+    ]
+    const now = new Date('2026-11-28T20:00:00Z')
+    expect(names(applyFilters(list, { ...NO_FILTERS, enteredThisWeek: true }, now))).toEqual(['Segunda'])
+    expect(names(applyFilters(list, { ...NO_FILTERS, stage: 'MEETING_SCHEDULED' }, now))).toEqual(['Segunda'])
   })
 
   it('filtra só os marcados como importantes', () => {

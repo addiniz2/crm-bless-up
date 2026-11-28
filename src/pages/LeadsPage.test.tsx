@@ -74,4 +74,23 @@ describe('Leads > Lista', () => {
     expect(names().map((n) => n?.match(/Antiga|Meio|Nova/)?.[0])).toEqual(['Nova', 'Meio', 'Antiga'])
     expect(window.localStorage.getItem('crm-leads-sort')).toBe('NEXT_STEP')
   })
+
+  it('cartão de indicador aplica o filtro e a etiqueta remove', async () => {
+    api.getIndicators.mockResolvedValue({ in_funnel: 3, new_this_week: 1, meetings_scheduled: 1, converted_this_month: 0 })
+    api.listQueue.mockResolvedValue([
+      { ...lead('Reunião Ana', '2026-11-10T10:00:00Z', null), stage: 'MEETING_SCHEDULED' },
+      lead('Nova', '2026-11-20T10:00:00Z', null),
+    ])
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <LeadsPage />
+      </MemoryRouter>,
+    )
+    await user.click(await screen.findByRole('button', { name: /Reuniões agendadas/ }))
+    expect(screen.queryByText('Nova')).not.toBeInTheDocument()
+    expect(screen.getByText('Reunião Ana')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remover filtro Reunião agendada' }))
+    expect(await screen.findByText('Nova')).toBeInTheDocument()
+  })
 })

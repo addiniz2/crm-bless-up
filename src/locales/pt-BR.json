@@ -108,7 +108,14 @@
         "UNKNOWN": "Não foi possível mudar a etapa. Tente de novo."
       },
       "emptyFiltered": "Nenhum lead com estes filtros.",
-      "createdAt": "Entrada: {{date}}"
+      "createdAt": "Entrada: {{date}}",
+      "indicatorAction": {
+        "in_funnel": "Ver todos",
+        "new_this_week": "Ver os desta semana",
+        "meetings_scheduled": "Ver reuniões",
+        "converted_this_month": "Ver oportunidades"
+      },
+      "entered": "Entrada"
     },
     "opportunities": {
       "title": "Oportunidades",
@@ -139,7 +146,8 @@
         "UNKNOWN": "Não foi possível mudar a etapa. Tente de novo."
       },
       "createdAt": "Criada: {{date}}",
-      "importantOnly": "Só importantes"
+      "importantOnly": "Só importantes",
+      "created": "Criada"
     },
     "customers": {
       "title": "Clientes",
@@ -492,6 +500,13 @@
       "yes": "Sim",
       "no": "Não",
       "pending": "pendente"
+    },
+    "actionsBar": "Ações rápidas",
+    "actionsShort": {
+      "whatsapp": "WhatsApp",
+      "contact": "Contato",
+      "qualify": "Qualificar",
+      "disqualify": "Desqualificar"
     }
   },
   "search": {
@@ -636,5 +651,11 @@
         "won": "Ganho"
       }
     }
+  },
+  "filters": {
+    "active": "Filtros ativos",
+    "remove": "Remover filtro {{label}}",
+    "clear": "Limpar filtros",
+    "enteredThisWeek": "Entraram nesta semana"
   }
 }

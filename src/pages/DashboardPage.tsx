@@ -91,7 +91,37 @@ export function DashboardPage() {
         )}
       </div>
 
-      <FilterPanel active={activeFilters}>
+      <FilterPanel
+        active={activeFilters}
+        chips={[
+          ...(filters.campaign
+            ? [
+                {
+                  key: 'campaign',
+                  label:
+                    filters.campaign === NO_CAMPAIGN
+                      ? t('campaign.none')
+                      : t('campaign.line', { name: campaigns.find((item) => item.id === filters.campaign)?.name ?? filters.campaign }),
+                  onRemove: () => set('campaign', ''),
+                },
+              ]
+            : []),
+          ...(filters.owner
+            ? [
+                {
+                  key: 'owner',
+                  label: filters.owner === 'NONE' ? t('pages.queue.unassigned') : (users.find((u) => u.id === filters.owner)?.full_name ?? t('pages.queue.owner')),
+                  onRemove: () => set('owner', ''),
+                },
+              ]
+            : []),
+          ...(filters.country ? [{ key: 'country', label: t(`codes.country.${filters.country}`), onRemove: () => set('country', '') }] : []),
+        ]}
+        onClear={() => {
+          setLoading(true)
+          setFilters((current) => ({ ...current, campaign: '', owner: '', country: '' }))
+        }}
+      >
         <label className="text-sm text-ink-soft">
           {t('campaign.filter')}
           <select value={filters.campaign} onChange={(e) => set('campaign', e.target.value)} className={selectClass}>
@@ -146,7 +176,7 @@ export function DashboardPage() {
         </div>
       )}
 
-      {!summary && loading && !failed && <Loading />}
+      {!summary && loading && !failed && <Loading variant="cards" />}
 
       {summary && (
         <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={loading}>

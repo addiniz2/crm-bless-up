@@ -171,7 +171,7 @@ describe('ficha do lead', () => {
   it('desqualificar sem motivos cadastrados avisa', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(await screen.findByRole('button', { name: 'Desqualificar' }))
+    await user.click((await screen.findAllByRole('button', { name: 'Desqualificar' }))[0])
     expect(await screen.findByText('Nenhum motivo de desqualificação cadastrado ainda.')).toBeInTheDocument()
   })
 
@@ -196,9 +196,9 @@ describe('ficha do lead', () => {
     renderPage()
     await screen.findByRole('heading', { name: 'Ana Martínez' })
     expect(screen.queryByRole('button', { name: 'Qualificar (MQL)' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Desqualificar' }))
+    await user.click(screen.getAllByRole('button', { name: 'Desqualificar' })[0])
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Motivo' }), 'r2')
-    await user.click(screen.getAllByRole('button', { name: 'Desqualificar' }).at(-1)!)
+    await user.click(screen.getAllByRole('button', { name: 'Desqualificar' }).find((b) => b.getAttribute('type') === 'submit')!)
     expect(api.changeLeadStage).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent('a Meta já recebeu o MQL')
     await user.click(screen.getByRole('button', { name: 'Desqualificar mesmo assim' }))

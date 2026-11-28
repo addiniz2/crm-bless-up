@@ -38,7 +38,16 @@ export type AppUser = { id: string; full_name: string }
 
 // 'ALL' = todos, 'NONE' = sem responsável, ou o id da usuária.
 export type OwnerFilter = 'ALL' | 'NONE' | (string & {})
-export type QueueFilters = { owner: OwnerFilter; country: Country | ''; leadTypeId: string; importantOnly: boolean; campaignId: string }
+// stage e enteredThisWeek vêm dos cartões de indicadores de Leads (28/11/2026)
+export type QueueFilters = {
+  owner: OwnerFilter
+  country: Country | ''
+  leadTypeId: string
+  importantOnly: boolean
+  campaignId: string
+  stage: string
+  enteredThisWeek: boolean
+}
 
 function client() {
   if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
@@ -82,11 +91,19 @@ export async function setOwner(leadId: string, ownerId: string | null) {
 }
 
 // Filtragem de apresentação sobre o que o banco já calculou (atrasado, sem próximo passo).
-export function applyFilters<T extends Pick<QueueRow, 'owner_id' | 'country' | 'lead_type_id' | 'is_important' | 'meta_campaign_id'>>(
-  rows: T[],
-  filters: QueueFilters,
-): T[] {
+// Início da semana como no indicador "Novos na semana" do banco: segunda-feira 00h UTC
+export function startOfWeekUtc(now = new Date()): Date {
+  const day = (now.getUTCDay() + 6) % 7
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - day))
+}
+
+export function applyFilters<
+  T extends Pick<QueueRow, 'owner_id' | 'country' | 'lead_type_id' | 'is_important' | 'meta_campaign_id' | 'stage' | 'created_at'>,
+>(rows: T[], filters: QueueFilters, now = new Date()): T[] {
+  const weekStart = filters.enteredThisWeek ? startOfWeekUtc(now).getTime() : 0
   return rows.filter((row) => {
+    if (filters.stage && row.stage !== filters.stage) return false
+    if (filters.enteredThisWeek && new Date(row.created_at).getTime() < weekStart) return false
     if (!matchesCampaign(row.meta_campaign_id, filters.campaignId)) return false
     if (filters.importantOnly && !row.is_important) return false
     if (filters.owner === 'NONE' && row.owner_id !== null) return false
@@ -149,4 +166,12 @@ export function countByTab(rows: QueueRow[]): Record<QueueTab, number> {
   return counts
 }
 
-export const NO_FILTERS: QueueFilters = { owner: 'ALL', country: '', leadTypeId: '', importantOnly: false, campaignId: '' }
+export const NO_FILTERS: QueueFilters = {
+  owner: 'ALL',
+  country: '',
+  leadTypeId: '',
+  importantOnly: false,
+  campaignId: '',
+  stage: '',
+  enteredThisWeek: false,
+}
