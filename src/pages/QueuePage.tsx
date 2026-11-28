@@ -1,3 +1,4 @@
+import { SortSelect } from '../components/SortSelect'
 import { campaignOptions } from '../lib/campaigns'
 import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -23,7 +24,6 @@ import {
   setLeadImportant,
   saveSort,
   savedSort,
-  QUEUE_SORTS,
   type QueueSort,
   setOwner,
   setQueueStatus,
@@ -139,27 +139,14 @@ export function QueuePage() {
 
       <LeadFilters filters={filters} onChange={setFilters} users={users} types={types} campaigns={campaigns} />
 
-      <div className="mb-3 flex items-center justify-end gap-2">
-        <label htmlFor="queue-sort" className="text-sm text-muted">
-          {t('pages.queue.sortLabel')}
-        </label>
-        <select
-          id="queue-sort"
-          value={sort}
-          onChange={(e) => {
-            const value = e.target.value as QueueSort
-            setSort(value)
-            saveSort(value)
-          }}
-          className="min-h-11 rounded-lg border border-line bg-card px-3 text-sm text-ink focus:border-action focus:outline-none"
-        >
-          {QUEUE_SORTS.map((code) => (
-            <option key={code} value={code}>
-              {t(`pages.queue.sort.${code}`)}
-            </option>
-          ))}
-        </select>
-      </div>
+      <SortSelect
+        id="queue-sort"
+        value={sort}
+        onChange={(value) => {
+          setSort(value)
+          saveSort(value)
+        }}
+      />
 
       {loadFailed && (
         <div role="alert" className="mb-4 rounded-lg bg-risk-bg p-3 text-sm text-risk">

@@ -121,19 +121,20 @@ export function rowsForTab(rows: QueueRow[], tab: QueueTab, sort: QueueSort = 'O
   return [...sorted.filter((row) => row.owner_id === null), ...sorted.filter((row) => row.owner_id !== null)]
 }
 
-// Escolha de ordem lembrada neste navegador (sem armazenamento disponível, volta ao padrão)
-const SORT_KEY = 'crm-queue-sort'
-export function savedSort(): QueueSort {
+// Escolha de ordem lembrada neste navegador, separada por tela (sem armazenamento disponível, volta ao padrão)
+export type SortScreen = 'queue' | 'leads'
+const SORT_KEYS: Record<SortScreen, string> = { queue: 'crm-queue-sort', leads: 'crm-leads-sort' }
+export function savedSort(screen: SortScreen = 'queue'): QueueSort {
   try {
-    const value = window.localStorage.getItem(SORT_KEY)
+    const value = window.localStorage.getItem(SORT_KEYS[screen])
     return (QUEUE_SORTS as readonly string[]).includes(value ?? '') ? (value as QueueSort) : 'OLDEST'
   } catch {
     return 'OLDEST'
   }
 }
-export function saveSort(sort: QueueSort): void {
+export function saveSort(sort: QueueSort, screen: SortScreen = 'queue'): void {
   try {
-    window.localStorage.setItem(SORT_KEY, sort)
+    window.localStorage.setItem(SORT_KEYS[screen], sort)
   } catch {
     // ignora: a escolha vale só nesta visita
   }

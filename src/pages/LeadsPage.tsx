@@ -1,3 +1,4 @@
+import { SortSelect } from '../components/SortSelect'
 import { campaignOptions } from '../lib/campaigns'
 import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -11,7 +12,20 @@ import { ImportantBadge, ImportantToggle } from '../components/ImportantToggle'
 import { QualificationBadge } from '../components/QualificationBadge'
 import { useToast } from '../components/Toast'
 import { listLeadTypes, type ListItem } from '../lib/leads'
-import { NO_FILTERS, applyFilters, listQueue, listUsers, setLeadImportant, type AppUser, type QueueFilters, type QueueRow } from '../lib/queue'
+import {
+  NO_FILTERS,
+  applyFilters,
+  listQueue,
+  listUsers,
+  saveSort,
+  savedSort,
+  setLeadImportant,
+  sortRows,
+  type AppUser,
+  type QueueFilters,
+  type QueueRow,
+  type QueueSort,
+} from '../lib/queue'
 
 type View = 'board' | 'list'
 
@@ -81,7 +95,10 @@ export function LeadsPage() {
     await fetchAll()
   }
 
+  const [sort, setSort] = useState<QueueSort>(() => savedSort('leads'))
   const visible = useMemo(() => (rows ? applyFilters(rows, filters) : null), [rows, filters])
+  // Lista: mesma ordenação da Minha fila, escolhida pela usuária (28/11/2026); o kanban mantém a ordem do banco
+  const listed = useMemo(() => (visible ? sortRows(visible, sort) : null), [visible, sort])
   const ownerName = (id: string | null) => users.find((user) => user.id === id)?.full_name
 
   return (
@@ -198,8 +215,19 @@ export function LeadsPage() {
       )}
 
       {visible && visible.length > 0 && view === 'list' && (
+        <SortSelect
+          id="leads-sort"
+          value={sort}
+          onChange={(value) => {
+            setSort(value)
+            saveSort(value, 'leads')
+          }}
+        />
+      )}
+
+      {listed && listed.length > 0 && view === 'list' && (
         <ul className="divide-y divide-line rounded-card border border-line bg-card">
-          {visible.map((row) => (
+          {listed.map((row) => (
             <li key={row.id}>
               <Link to={`/leads/${row.id}`} className="flex flex-col gap-1 p-4 hover:bg-page sm:flex-row sm:items-center sm:justify-between">
                 <span className="min-w-0">
