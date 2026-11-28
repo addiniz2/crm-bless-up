@@ -344,7 +344,8 @@
       "REQUIRED_MISSING": "Faltam campos obrigatórios: nome, WhatsApp, país e tipo de lead.",
       "UNKNOWN": "Não foi possível salvar o lead. Tente de novo."
     },
-    "phoneCountry": "Código do país do WhatsApp"
+    "phoneCountry": "Código do país do WhatsApp",
+    "isMql": "Já é um lead qualificado (MQL)"
   },
   "leadDetail": {
     "back": "Voltar para Leads",
@@ -399,7 +400,8 @@
       "registerContact": "Registrar contato",
       "disqualify": "Desqualificar",
       "convert": "Converter",
-      "editContact": "Corrigir contato"
+      "editContact": "Corrigir contato",
+      "qualify": "Qualificar (MQL)"
     },
     "conversation": {
       "title": "Iniciar conversa no WhatsApp",
@@ -429,7 +431,9 @@
       "title": "Desqualificar lead",
       "reason": "Motivo",
       "noReasons": "Nenhum motivo de desqualificação cadastrado ainda.",
-      "confirm": "Desqualificar"
+      "confirm": "Desqualificar",
+      "mqlWarning": "Este lead já foi qualificado e a Meta já recebeu o MQL, que não pode ser desfeito. Desqualificar como lead falso também envia o FakeLead. Confirme se é isso mesmo.",
+      "confirmAnyway": "Desqualificar mesmo assim"
     },
     "activityError": {
       "ACTIVITY_BODY_REQUIRED": "Descreva o contato em poucas palavras.",
@@ -454,7 +458,8 @@
       "sent": "Enviada",
       "notSent": "Não enviada: {{reason}}",
       "confirmSent": "Foi enviada",
-      "confirmNotSent": "Não foi enviada"
+      "confirmNotSent": "Não foi enviada",
+      "is_mql": "Qualificação: {{from}} → {{to}}"
     },
     "whatsappInvalid": "WhatsApp marcado como inválido. Corrija o número para iniciar conversa.",
     "whatsappValid": "confirmado",
@@ -483,7 +488,8 @@
     "backToQueue": "Voltar para Minha fila",
     "mql": {
       "yes": "Sim",
-      "no": "Não"
+      "no": "Não",
+      "pending": "pendente"
     }
   },
   "search": {
@@ -504,7 +510,8 @@
     "contactUpdated": "Contato corrigido.",
     "converted": "Lead convertido em conta e oportunidade.",
     "opportunityStageChanged": "Etapa da oportunidade alterada.",
-    "opportunityLost": "Oportunidade marcada como perdida."
+    "opportunityLost": "Oportunidade marcada como perdida.",
+    "qualified": "Lead qualificado"
   },
   "form": {
     "brand": "bless up",
@@ -547,7 +554,8 @@
     "empty": "Nenhum evento registrado ainda.",
     "names": {
       "FirstInteraction": "Primeira interação",
-      "SubmitScheduled": "Formulário enviado",
+      "SubmitScheduled": "Formulário enviado (antigo)",
+      "Lead": "Formulário concluído (Lead)",
       "LeadMQL": "Lead qualificado (MQL)",
       "FakeLead": "Lead falso/desqualificado"
     },
@@ -572,5 +580,9 @@
     "filter": "Importante",
     "onlyImportant": "Só importantes",
     "error": "Não foi possível mudar a marca de importante. Tente de novo."
+  },
+  "qualification": {
+    "pending": "Pendente qualificação",
+    "mql": "MQL"
   }
 }

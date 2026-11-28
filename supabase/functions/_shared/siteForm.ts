@@ -50,6 +50,9 @@ const TRACKING_KEYS = [
   'fbp',
   'gclid',
   'page_url',
+  'campaign_id',
+  'adset_id',
+  'ad_id',
 ] as const
 
 // Só os campos conhecidos, como texto curto; IP e navegador vêm do servidor, nunca do corpo.

@@ -7,6 +7,7 @@ import { LeadFilters } from '../components/LeadFilters'
 import { Loading } from '../components/Loading'
 import { StageBoard } from '../components/StageBoard'
 import { ImportantBadge, ImportantToggle } from '../components/ImportantToggle'
+import { QualificationBadge } from '../components/QualificationBadge'
 import { useToast } from '../components/Toast'
 import { listLeadTypes, type ListItem } from '../lib/leads'
 import { NO_FILTERS, applyFilters, listQueue, listUsers, setLeadImportant, type AppUser, type QueueFilters, type QueueRow } from '../lib/queue'
@@ -166,6 +167,11 @@ export function LeadsPage() {
                 {row.is_overdue && <span className="ml-1 text-risk">· {t('pages.queue.overdue')}</span>}
               </p>
               <p className="truncate text-xs text-muted">{t('pages.leads.createdAt', { date: shortDate.format(new Date(row.created_at)) })}</p>
+              {row.pending_qualification && (
+                <p className="mt-1">
+                  <QualificationBadge isMql={null} />
+                </p>
+              )}
               <select
                 aria-label={t('pages.leads.moveTo', { name: row.full_name })}
                 value={row.stage}
@@ -192,6 +198,7 @@ export function LeadsPage() {
                   <span className="flex items-center gap-2">
                     <span className="truncate font-medium">{row.full_name}</span>
                     {row.is_important && <ImportantBadge />}
+                    {row.pending_qualification && <QualificationBadge isMql={null} />}
                   </span>
                   <span className="block truncate text-sm text-muted">
                     {[row.company_name, row.lead_type_name, row.country && t(`codes.country.${row.country}`)].filter(Boolean).join(' · ')}

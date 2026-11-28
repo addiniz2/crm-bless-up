@@ -18,12 +18,13 @@ describe('borda do formulário do site', () => {
 
   it('guarda só campos de rastreio conhecidos; IP e navegador vêm do servidor', () => {
     const tracking = sanitizeTracking(
-      { utm_source: ' ig ', client_ip: '1.1.1.1', is_mql: true, cookie_consent: true, events: { FormView: 'abc12345-1', 'x y': 'bad' } },
+      { utm_source: ' ig ', campaign_id: '120210', client_ip: '1.1.1.1', is_mql: true, cookie_consent: true, events: { FormView: 'abc12345-1', 'x y': 'bad' } },
       '2.2.2.2',
       'Mozilla',
     )
     expect(tracking).toEqual({
       utm_source: 'ig',
+      campaign_id: '120210',
       cookie_consent: true,
       events: { FormView: 'abc12345-1' },
       client_ip: '2.2.2.2',

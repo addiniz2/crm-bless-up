@@ -29,13 +29,16 @@ export type PublicForm = {
 }
 export type Answers = Record<string, string>
 
-// Nomes dos eventos combinados com a Bless em 16/11/2026 (Fase 1; os de agenda ficam para a Fase 2)
+// Eventos do navegador (16/11/2026; revisado em 28/11/2026): ao concluir o formulário sai o evento
+// padrão Lead. LeadMQL e FakeLead saem só pelo servidor, quando a usuária qualifica ou desqualifica no CRM.
 export const EVENTS = {
   formView: 'FormView',
   firstInteraction: 'FirstInteraction',
-  submit: 'SubmitScheduled',
-  mql: 'LeadMQL',
+  submit: 'Lead',
 } as const
+
+// Eventos padrão da Meta vão por fbq('track'); os nossos, por fbq('trackCustom')
+export const STANDARD_EVENTS: readonly string[] = ['Lead']
 
 export function visibleSteps(definition: FormDefinition, answers: Answers): FormStep[] {
   return definition.steps.filter((step) => !step.showIf || answers[step.showIf.key] === step.showIf.equals)
@@ -72,7 +75,10 @@ export function isContactComplete(step: FormStep, answers: Answers): boolean {
 }
 
 // Parâmetros de campanha na URL do anúncio
-const URL_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'] as const
+const URL_KEYS = [
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid',
+  'campaign_id', 'adset_id', 'ad_id',
+] as const
 
 export type Tracking = Record<string, string | boolean | Record<string, string>>
 

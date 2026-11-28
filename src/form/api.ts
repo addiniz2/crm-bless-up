@@ -33,7 +33,7 @@ export function startSubmission(slug: string, answers: Answers, tracking: Tracki
 }
 
 export function finishSubmission(submissionId: string, answers: Answers, events: Record<string, string>) {
-  return call<{ isMql: boolean | null }>({
+  return call<{ completed: boolean }>({
     method: 'POST',
     body: JSON.stringify({ action: 'finish', submissionId, answers, events }),
   })

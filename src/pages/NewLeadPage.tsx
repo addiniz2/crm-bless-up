@@ -34,6 +34,7 @@ const EMPTY: LeadDraft = {
   howFound: '',
   notes: '',
   assignToMe: true,
+  isMql: false,
 }
 
 const STEPS = ['contact', 'business', 'source'] as const
@@ -297,6 +298,10 @@ export function NewLeadPage() {
             <label className="mb-4 flex min-h-11 items-center gap-3 text-sm text-ink-soft">
               <input type="checkbox" checked={draft.assignToMe} onChange={(e) => set('assignToMe', e.target.checked)} className="size-5 accent-action" />
               {t('newLead.assignToMe')}
+            </label>
+            <label className="mb-4 flex min-h-11 items-center gap-3 text-sm text-ink-soft">
+              <input type="checkbox" checked={draft.isMql} onChange={(e) => set('isMql', e.target.checked)} className="size-5 accent-action" />
+              {t('newLead.isMql')}
             </label>
           </>
         )}

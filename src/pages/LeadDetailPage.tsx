@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Dialog } from '../components/Dialog'
 import { MetaEventsCard } from '../components/MetaEventsCard'
 import { ImportantBadge, ImportantToggle } from '../components/ImportantToggle'
+import { QualificationBadge } from '../components/QualificationBadge'
 import { useToast } from '../components/Toast'
 import { ContactDialog, ConversationDialog, DeliveryConfirmation } from '../components/LeadActionDialogs'
 import { currencyOf } from '../lib/leads'
@@ -12,13 +13,14 @@ import {
   updateContact,
   getLead,
   getTimeline,
+  qualifyLead,
   type LeadDetail,
   type TimelineItem,
 } from '../lib/leadDetail'
 import { DIAL_CODE, PHONE_COUNTRIES, composeWhatsapp, formatNational, formatStoredWhatsapp, type PhoneCountry } from '../lib/phone'
-import { BOARD_STAGES, changeLeadStage, listReasons, type StageError } from '../lib/pipeline'
+import { BOARD_STAGES, changeLeadStage, listReasons, type Reason, type StageError } from '../lib/pipeline'
 import { listUsers, setLeadImportant, type AppUser } from '../lib/queue'
-import type { ListItem, SaveError } from '../lib/leads'
+import type { SaveError } from '../lib/leads'
 
 type Panel = 'conversation' | 'contact' | 'disqualify' | 'editContact' | 'convert' | null
 
@@ -48,6 +50,7 @@ export function LeadDetailPage() {
   const [failed, setFailed] = useState(false)
   const [panel, setPanel] = useState<Panel>(null)
   const [stageError, setStageError] = useState<StageError | null>(null)
+  const [qualifying, setQualifying] = useState(false)
   const toast = useToast()
 
   async function toggleImportant(value: boolean) {
@@ -143,6 +146,7 @@ export function LeadDetailPage() {
           <span className={`rounded-full px-2.5 py-1 ${lead.owner_id ? 'bg-card text-ink-soft' : 'bg-warning-bg text-warning'}`}>
             {userName(lead.owner_id) ?? t('pages.queue.unassigned')}
           </span>
+          {!closed && <QualificationBadge isMql={lead.is_mql} />}
         </p>
         {readOnly && (
           <p className="mt-3 rounded-lg bg-page p-3 text-sm text-muted">
@@ -196,6 +200,16 @@ export function LeadDetailPage() {
 
       {!closed && (
         <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {lead.is_mql !== true && (
+            <button
+              type="button"
+              onClick={() => void qualify()}
+              disabled={qualifying}
+              className={`${actionClass} col-span-2 border border-healthy bg-healthy/10 text-healthy`}
+            >
+              {t('leadDetail.actions.qualify')}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setPanel('conversation')}
@@ -380,11 +394,25 @@ export function LeadDetailPage() {
       {panel === 'contact' && <ContactDialog leadId={lead.id} onClose={() => setPanel(null)} onDone={fetchAll} />}
       {panel === 'convert' && <ConvertDialog lead={lead} onClose={() => setPanel(null)} />}
       {panel === 'editContact' && <EditContactDialog lead={lead} onClose={() => setPanel(null)} onDone={fetchAll} />}
-      {panel === 'disqualify' && <DisqualifyDialog leadId={lead.id} onClose={() => setPanel(null)} onDone={fetchAll} />}
+      {panel === 'disqualify' && <DisqualifyDialog leadId={lead.id} isMql={lead.is_mql === true && lead.site_form_id !== null} onClose={() => setPanel(null)} onDone={fetchAll} />}
     </section>
   )
 
-  function describeChange(field: 'stage' | 'queue_status' | 'owner_id', value: string | null) {
+  async function qualify() {
+    if (!lead) return
+    setQualifying(true)
+    const result = await qualifyLead(lead.id)
+    setQualifying(false)
+    if (result) {
+      setStageError(result)
+      return
+    }
+    toast.show(t('toast.qualified'))
+    await fetchAll()
+  }
+
+  function describeChange(field: 'stage' | 'queue_status' | 'owner_id' | 'is_mql', value: string | null) {
+    if (field === 'is_mql') return t(`leadDetail.mql.${value === 'true' ? 'yes' : value === 'false' ? 'no' : 'pending'}`)
     if (value === null) return t('leadDetail.timeline.nobody')
     if (field === 'stage') return t(`codes.leadStage.${value}`)
     if (field === 'queue_status') return t(`codes.queueStatus.${value}`)
@@ -392,11 +420,24 @@ export function LeadDetailPage() {
   }
 }
 
-function DisqualifyDialog({ leadId, onClose, onDone }: { leadId: string; onClose: () => void; onDone: () => Promise<void> }) {
+function DisqualifyDialog({
+  leadId,
+  isMql,
+  onClose,
+  onDone,
+}: {
+  leadId: string
+  isMql: boolean
+  onClose: () => void
+  onDone: () => Promise<void>
+}) {
   const { t } = useTranslation()
-  const [reasons, setReasons] = useState<ListItem[] | null>(null)
+  const [reasons, setReasons] = useState<Reason[] | null>(null)
   const [reasonId, setReasonId] = useState('')
   const [error, setError] = useState<StageError | null>(null)
+  const [warned, setWarned] = useState(false)
+  // Lead do formulário já MQL desqualificado como falso: a Meta já recebeu o MQL e não o desfaz (28/11/2026)
+  const needsConfirmation = isMql && reasons?.find((item) => item.id === reasonId)?.sends_fake_lead === true
 
   useEffect(() => {
     listReasons('DISQUALIFICATION')
@@ -408,6 +449,10 @@ function DisqualifyDialog({ leadId, onClose, onDone }: { leadId: string; onClose
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
+    if (needsConfirmation && !warned) {
+      setWarned(true)
+      return
+    }
     const result = await changeLeadStage(leadId, 'DISQUALIFIED', reasonId || undefined)
     if (result) {
       setError(result)
@@ -423,7 +468,15 @@ function DisqualifyDialog({ leadId, onClose, onDone }: { leadId: string; onClose
       <form onSubmit={onSubmit}>
         <label className="mb-4 block text-sm font-medium text-ink-soft">
           {t('leadDetail.disqualifyDialog.reason')}
-          <select required value={reasonId} onChange={(e) => setReasonId(e.target.value)} className={inputClass}>
+          <select
+            required
+            value={reasonId}
+            onChange={(e) => {
+              setReasonId(e.target.value)
+              setWarned(false)
+            }}
+            className={inputClass}
+          >
             <option value="">{t('common.select')}</option>
             {reasons?.map((item) => (
               <option key={item.id} value={item.id}>
@@ -438,8 +491,13 @@ function DisqualifyDialog({ leadId, onClose, onDone }: { leadId: string; onClose
             {t(`pages.leads.stageError.${error}`)}
           </p>
         )}
+        {needsConfirmation && warned && (
+          <p role="alert" className="mb-4 rounded-lg bg-warning-bg p-3 text-sm text-warning">
+            {t('leadDetail.disqualifyDialog.mqlWarning')}
+          </p>
+        )}
         <button type="submit" className="min-h-11 w-full rounded-lg bg-risk font-medium text-white">
-          {t('leadDetail.disqualifyDialog.confirm')}
+          {t(needsConfirmation && warned ? 'leadDetail.disqualifyDialog.confirmAnyway' : 'leadDetail.disqualifyDialog.confirm')}
         </button>
       </form>
     </Dialog>

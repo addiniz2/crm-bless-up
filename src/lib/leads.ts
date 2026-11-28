@@ -36,6 +36,7 @@ export type LeadDraft = {
   howFound: string
   notes: string
   assignToMe: boolean
+  isMql: boolean
 }
 
 export type Duplicate = { id: string; full_name: string; company_name: string | null; stage: string }
@@ -96,6 +97,8 @@ export async function createLead(draft: LeadDraft, userId: string): Promise<{ id
       how_found: draft.howFound || null,
       notes: draft.notes || null,
       owner_id: draft.assignToMe ? userId : null,
+      // Lead criado à mão pode nascer qualificado (MQL), sem envio à Meta
+      ...(draft.isMql ? { is_mql: true, qualified_at: new Date().toISOString(), qualified_by: userId } : {}),
     })
     .select('id')
     .single()

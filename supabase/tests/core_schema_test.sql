@@ -313,11 +313,12 @@ begin
     if sqlerrm <> 'ANSWER_INVALID' then raise; end if;
   end;
 
-  v := public.site_form_finish(v_sub, '{"revenue_band":"UP_TO_4K","ad_budget_fit":"YES"}', '{"LeadMQL":"ev-3"}');
+  v := public.site_form_finish(v_sub, '{"revenue_band":"UP_TO_4K","ad_budget_fit":"YES"}', '{"Lead":"ev-3"}');
   select * into r from public.lead where form_submission_id = v_sub;
-  if (v ->> 'isMql')::boolean is not true or r.is_mql is not true or r.revenue_band <> 'UP_TO_4K'
-     or r.ad_budget_fit is not true or r.form_completed_at is null or r.form_answers -> 'events' ->> 'LeadMQL' <> 'ev-3' then
-    raise exception 'FALHA: MQL com faturamento baixo e Sim ao investimento';
+  -- 28/11/2026: Sim ao investimento não marca MQL; o lead fica pendente de qualificação
+  if (v ->> 'completed')::boolean is not true or r.is_mql is not null or r.revenue_band <> 'UP_TO_4K'
+     or r.ad_budget_fit is not true or r.form_completed_at is null or r.form_answers -> 'events' ->> 'Lead' <> 'ev-3' then
+    raise exception 'FALHA: formulário concluído fica pendente de qualificação %', row_to_json(r);
   end if;
   begin
     perform public.site_form_finish(v_sub, '{"revenue_band":"UP_TO_4K","ad_budget_fit":"YES"}');
@@ -329,7 +330,7 @@ begin
   v := public.site_form_start('brasil', '{"full_name":"Beto","instagram_handle":"@beto","whatsapp":"5511987654321"}');
   v := public.site_form_finish((v ->> 'submissionId')::uuid,
     '{"revenue_band":"ABOVE_15K","ad_budget_fit":"NO","ad_budget_range":"BUDGET_HIGH"}');
-  if (v ->> 'isMql')::boolean is not false then raise exception 'FALHA: Não ao investimento não é MQL'; end if;
+  if (select is_mql from public.lead where full_name = 'Beto') is not null then raise exception 'FALHA: Não ao investimento fica pendente'; end if;
 end $$;
 
 set role anon;
@@ -345,21 +346,23 @@ do $$
 declare
   v_ana uuid := (select id from public.lead where full_name = 'Ana Form');
   v_beto uuid := (select id from public.lead where full_name = 'Beto');
-  v_reason uuid := (select id from public.reason where kind = 'DISQUALIFICATION' limit 1);
+  v_reason uuid := (select id from public.reason where kind = 'DISQUALIFICATION' and sends_fake_lead);
   r record;
   n integer;
 begin
   if not exists (select 1 from public.meta_event where lead_id = v_ana and event_name = 'FirstInteraction' and event_id = 'ev-1') then
     raise exception 'FALHA: FirstInteraction com o mesmo ID do Pixel';
   end if;
-  if not exists (select 1 from public.meta_event where lead_id = v_ana and event_name = 'LeadMQL' and event_id = 'ev-3') then
-    raise exception 'FALHA: LeadMQL';
+  if not exists (select 1 from public.meta_event where lead_id = v_ana and event_name = 'Lead' and event_id = 'ev-3') then
+    raise exception 'FALHA: Lead com o mesmo ID do Pixel';
   end if;
-  if not exists (select 1 from public.meta_event where lead_id = v_ana and event_name = 'SubmitScheduled') then
-    raise exception 'FALHA: SubmitScheduled';
+  if exists (select 1 from public.meta_event where event_name in ('SubmitScheduled', 'LeadMQL')) then
+    raise exception 'FALHA: SubmitScheduled ou LeadMQL sem qualificação';
   end if;
-  if exists (select 1 from public.meta_event where lead_id = v_beto and event_name = 'LeadMQL') then
-    raise exception 'FALHA: LeadMQL para quem não é qualificado';
+  -- Qualificar (como a função faz) envia LeadMQL
+  update public.lead set is_mql = true, qualified_at = now() where id = v_ana;
+  if not exists (select 1 from public.meta_event where lead_id = v_ana and event_name = 'LeadMQL') then
+    raise exception 'FALHA: LeadMQL ao qualificar';
   end if;
   if exists (select 1 from public.meta_event e join public.lead l on l.id = e.lead_id where l.site_form_id is null) then
     raise exception 'FALHA: evento para lead que não veio do formulário';
@@ -369,7 +372,7 @@ begin
   update public.lead set stage = 'DISQUALIFIED', disqualification_reason_id = v_reason where id = v_beto;
   perform set_config('crm.stage_change', 'off', true);
   if not exists (select 1 from public.meta_event where lead_id = v_beto and event_name = 'FakeLead' and action_source = 'website') then
-    raise exception 'FALHA: FakeLead ao desqualificar';
+    raise exception 'FALHA: FakeLead ao desqualificar como lead falso';
   end if;
 
   -- evento velho expira em vez de ser enviado
@@ -427,6 +430,67 @@ begin
   if not (select is_important from public.lead_queue where id = v_lead) then raise exception 'FALHA: marcador no lead'; end if;
   update public.opportunity set is_important = true where id = (select id from public.opportunity limit 1);
   if not exists (select 1 from public.opportunity_board where is_important) then raise exception 'FALHA: marcador na oportunidade'; end if;
+end $$;
+reset role;
+
+-- 20261128000001: qualificação manual (opção B) e IDs da campanha
+do $$
+declare v jsonb; v_carla uuid; v_dani uuid; v_manual uuid; v_other uuid;
+begin
+  v := public.site_form_start('espanha', '{"full_name":"Carla Q","instagram_handle":"carla.q","whatsapp":"34611222333"}',
+    '{"utm_source":"fb","campaign_id":"120210000000001","adset_id":"120210000000002","ad_id":"{{ad.id}}"}');
+  select id into v_carla from public.lead where form_submission_id = (v ->> 'submissionId')::uuid;
+  if (select meta_campaign_id from public.lead where id = v_carla) <> '120210000000001'
+     or (select meta_adset_id from public.lead where id = v_carla) <> '120210000000002'
+     or (select meta_ad_id from public.lead where id = v_carla) is not null then
+    raise exception 'FALHA: IDs da campanha';
+  end if;
+  v := public.site_form_start('espanha', '{"full_name":"Dani Q","instagram_handle":"dani.q","whatsapp":"34611222444"}');
+  select id into v_dani from public.lead where form_submission_id = (v ->> 'submissionId')::uuid;
+  insert into public.lead (full_name, whatsapp, country, lead_type_id, lead_source_id, capture_channel)
+  values ('Manual Q', '34611222555', 'ES', 'aaaaaaaa-0000-0000-0000-000000000001',
+          (select id from public.lead_source limit 1), 'MANUAL')
+  returning id into v_manual;
+  perform set_config('test.carla', v_carla::text, false);
+  perform set_config('test.dani', v_dani::text, false);
+  perform set_config('test.manual', v_manual::text, false);
+end $$;
+
+set role authenticated; select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+do $$
+declare
+  v_carla uuid := current_setting('test.carla')::uuid;
+  v_dani uuid := current_setting('test.dani')::uuid;
+  v_manual uuid := current_setting('test.manual')::uuid;
+  v_other uuid := (select id from public.reason where kind = 'DISQUALIFICATION' and not sends_fake_lead limit 1);
+  r public.lead%rowtype;
+begin
+  perform public.qualify_lead(v_carla);
+  select * into r from public.lead where id = v_carla;
+  if r.is_mql is not true or r.stage <> 'NEW' or r.qualified_by <> '11111111-1111-1111-1111-111111111111' or r.qualified_at is null then
+    raise exception 'FALHA: qualificar marca MQL e mantém Novo %', row_to_json(r);
+  end if;
+  perform public.qualify_lead(v_carla);
+  if (select count(*) from public.meta_event where lead_id = v_carla and event_name = 'LeadMQL') <> 1 then
+    raise exception 'FALHA: LeadMQL uma vez só';
+  end if;
+  if not exists (select 1 from public.stage_history where entity_id = v_carla and field = 'is_mql') then
+    raise exception 'FALHA: histórico da qualificação';
+  end if;
+
+  perform public.qualify_lead(v_manual);
+  if exists (select 1 from public.meta_event where lead_id = v_manual) then raise exception 'FALHA: lead manual enviou evento'; end if;
+
+  perform public.change_lead_stage(v_dani, 'DISQUALIFIED', v_other);
+  if exists (select 1 from public.meta_event where lead_id = v_dani and event_name = 'FakeLead') then
+    raise exception 'FALHA: FakeLead com motivo que não é lead falso';
+  end if;
+  begin
+    perform public.qualify_lead(v_dani);
+    raise exception 'FALHA: qualificou lead desqualificado';
+  exception when raise_exception then
+    if sqlerrm <> 'LEAD_READ_ONLY' then raise; end if;
+  end;
 end $$;
 reset role;
 

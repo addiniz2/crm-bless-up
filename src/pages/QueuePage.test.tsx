@@ -28,6 +28,7 @@ const row: QueueRow = {
   company_name: 'Café Ana',
   country: 'ES',
   whatsapp: '34600111222',
+  pending_qualification: true,
   is_important: false,
   stage: 'NEW',
   queue_status: 'NEW',

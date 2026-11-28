@@ -47,14 +47,17 @@ export async function changeLeadStage(leadId: string, stage: string, reasonId?: 
   return error ? ruleErrorFrom(error, KNOWN_ERRORS, 'UNKNOWN') : null
 }
 
-export function listReasons(kind: 'DISQUALIFICATION' | 'LOSS'): Promise<ListItem[]> {
+// sends_fake_lead: o motivo "Lead falso, teste ou duplicado" envia FakeLead à Meta (28/11/2026)
+export type Reason = ListItem & { sends_fake_lead?: boolean }
+
+export function listReasons(kind: 'DISQUALIFICATION' | 'LOSS'): Promise<Reason[]> {
   return cached(`reason:${kind}`, () => loadReasons(kind))
 }
 
-async function loadReasons(kind: 'DISQUALIFICATION' | 'LOSS'): Promise<ListItem[]> {
+async function loadReasons(kind: 'DISQUALIFICATION' | 'LOSS'): Promise<Reason[]> {
   const { data, error } = await client()
     .from('reason')
-    .select('id, name')
+    .select('id, name, sends_fake_lead')
     .eq('kind', kind)
     .eq('active', true)
     .is('deleted_at', null)

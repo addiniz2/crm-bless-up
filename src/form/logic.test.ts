@@ -25,6 +25,8 @@ describe('formulário do site: regras de tela', () => {
 
   it('rastreio: UTMs sempre; cookies da Meta só com aceite', () => {
     const href = 'https://forms.blessupmkt.com/f/espanha?utm_source=ig&utm_campaign=123&fbclid=ABC'
+    const withIds = readTracking(`${href}&campaign_id=1202&adset_id=1203&ad_id=1204`, '', false)
+    expect(withIds).toMatchObject({ campaign_id: '1202', adset_id: '1203', ad_id: '1204' })
     const without = readTracking(href, '_fbp=fb.1.2.3', false)
     expect(without).toMatchObject({ utm_source: 'ig', utm_campaign: '123', fbclid: 'ABC', cookie_consent: false })
     expect(without.fbp).toBeUndefined()

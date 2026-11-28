@@ -84,8 +84,8 @@ describe('formulário do site', () => {
     api.startSubmission.mockResolvedValue({ submissionId: 'sub-1' })
   })
 
-  it('cria o lead na tela de contato e marca MQL quem responde Sim', async () => {
-    api.finishSubmission.mockResolvedValue({ isMql: true })
+  it('cria o lead na tela de contato e envia o evento padrão Lead ao concluir', async () => {
+    api.finishSubmission.mockResolvedValue({ completed: true })
     const user = userEvent.setup()
     render(<FormApp slug="espanha" />)
     await user.click(await screen.findByRole('button', { name: 'Aceitar' }))
@@ -102,13 +102,15 @@ describe('formulário do site', () => {
     expect(pixel.trackEvent).toHaveBeenCalledWith('FirstInteraction', expect.any(String))
 
     await user.click(await screen.findByRole('button', { name: /Sim!/ }))
-    expect(api.finishSubmission).toHaveBeenCalledWith('sub-1', { ad_budget_fit: 'YES' }, expect.objectContaining({ SubmitScheduled: expect.any(String) }))
+    expect(api.finishSubmission).toHaveBeenCalledWith('sub-1', { ad_budget_fit: 'YES' }, expect.objectContaining({ Lead: expect.any(String) }))
     expect(await screen.findByRole('heading', { name: 'Recebemos seus dados!' })).toBeInTheDocument()
-    expect(pixel.trackEvent).toHaveBeenCalledWith('LeadMQL', expect.any(String))
+    expect(pixel.trackEvent).toHaveBeenCalledWith('Lead', expect.any(String))
+    // MQL agora é decisão da usuária no CRM: o navegador não envia LeadMQL
+    expect(pixel.trackEvent).not.toHaveBeenCalledWith('LeadMQL', expect.any(String))
   })
 
   it('quem responde Não vê a pergunta de quanto investiria; sem aceite, nenhum Pixel', async () => {
-    api.finishSubmission.mockResolvedValue({ isMql: false })
+    api.finishSubmission.mockResolvedValue({ completed: true })
     const user = userEvent.setup()
     render(<FormApp slug="espanha" />)
     await user.click(await screen.findByRole('button', { name: 'Recusar' }))

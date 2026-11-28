@@ -1,3 +1,5 @@
+import { STANDARD_EVENTS } from './logic'
+
 // Pixel da Meta no navegador. Só é carregado depois do aceite de cookies.
 // Cada evento leva um eventID; o mesmo ID vai ao servidor para a API de Conversões não duplicar (BU-17).
 type Fbq = ((...args: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string; push?: unknown }
@@ -36,5 +38,5 @@ export function loadPixel(pixelId: string): void {
 
 export function trackEvent(name: string, eventId: string): void {
   if (!initialized || !window.fbq) return
-  window.fbq('trackCustom', name, {}, { eventID: eventId })
+  window.fbq(STANDARD_EVENTS.includes(name) ? 'track' : 'trackCustom', name, {}, { eventID: eventId })
 }

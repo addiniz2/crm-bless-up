@@ -9,6 +9,7 @@ function row(partial: Partial<QueueRow>): QueueRow {
     country: 'ES',
     whatsapp: '34600111222',
     is_important: false,
+    pending_qualification: false,
     stage: 'NEW',
     queue_status: 'NEW',
     owner_id: null,

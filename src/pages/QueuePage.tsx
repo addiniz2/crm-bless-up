@@ -6,6 +6,7 @@ import { useAuth } from '../auth/context'
 import { ContactDialog, ConversationDialog } from '../components/LeadActionDialogs'
 import { LeadFilters } from '../components/LeadFilters'
 import { Loading } from '../components/Loading'
+import { QualificationBadge } from '../components/QualificationBadge'
 import { ImportantToggle } from '../components/ImportantToggle'
 import { useToast } from '../components/Toast'
 import { listLeadTypes, type ListItem } from '../lib/leads'
@@ -186,9 +187,12 @@ export function QueuePage() {
                 <div className="flex min-w-0 items-start gap-1">
                   <ImportantToggle value={row.is_important} name={row.full_name} onChange={(value) => void toggleImportant(row.id, value)} />
                   <div className="min-w-0">
-                  <Link to={`/leads/${row.id}`} state={{ from: '/' }} className="block truncate font-medium text-action underline-offset-2 hover:underline">
-                    {row.full_name}
-                  </Link>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Link to={`/leads/${row.id}`} state={{ from: '/' }} className="block truncate font-medium text-action underline-offset-2 hover:underline">
+                      {row.full_name}
+                    </Link>
+                    {row.pending_qualification && <QualificationBadge isMql={null} />}
+                  </span>
                   <p className="truncate text-sm text-muted">
                     {[row.company_name, row.lead_type_name, row.country && t(`codes.country.${row.country}`), t(`codes.leadStage.${row.stage}`)]
                       .filter(Boolean)

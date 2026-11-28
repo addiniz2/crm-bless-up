@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   listUsers: vi.fn(),
   listReasons: vi.fn(),
   changeLeadStage: vi.fn(),
+  qualifyLead: vi.fn(),
 }))
 
 vi.mock('../lib/leadDetail', async (original) => ({ ...(await original<typeof import('../lib/leadDetail')>()), ...api }))
@@ -36,6 +37,8 @@ const lead = {
   country: 'ES',
   instagram_handle: 'clinica.exemplo',
   is_mql: true,
+  qualified_at: '2026-11-28T10:00:00Z',
+  qualified_by: null,
   is_important: false,
   ad_budget_fit: true,
   ad_budget_range: null,
@@ -166,5 +169,35 @@ describe('ficha do lead', () => {
     renderPage()
     await user.click(await screen.findByRole('button', { name: 'Desqualificar' }))
     expect(await screen.findByText('Nenhum motivo de desqualificação cadastrado ainda.')).toBeInTheDocument()
+  })
+
+  it('lead pendente mostra o selo e Qualificar chama o banco', async () => {
+    api.getLead.mockResolvedValue({ ...lead, is_mql: null, qualified_at: null })
+    api.qualifyLead.mockResolvedValue(null)
+    const user = userEvent.setup()
+    renderPage()
+    expect(await screen.findByText('Pendente qualificação')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Qualificar (MQL)' }))
+    expect(api.qualifyLead).toHaveBeenCalledWith('l1')
+  })
+
+  it('lead já MQL não mostra Qualificar; desqualificar como falso pede confirmação', async () => {
+    api.listReasons.mockResolvedValue([
+      { id: 'r1', name: 'Sem orçamento para investir', sends_fake_lead: false },
+      { id: 'r2', name: 'Lead falso, teste ou duplicado', sends_fake_lead: true },
+    ])
+    api.changeLeadStage.mockResolvedValue(null)
+    api.getLead.mockResolvedValue({ ...lead, site_form_id: 'f1' })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('heading', { name: 'Ana Martínez' })
+    expect(screen.queryByRole('button', { name: 'Qualificar (MQL)' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Desqualificar' }))
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Motivo' }), 'r2')
+    await user.click(screen.getAllByRole('button', { name: 'Desqualificar' }).at(-1)!)
+    expect(api.changeLeadStage).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('a Meta já recebeu o MQL')
+    await user.click(screen.getByRole('button', { name: 'Desqualificar mesmo assim' }))
+    expect(api.changeLeadStage).toHaveBeenCalledWith('l1', 'DISQUALIFIED', 'r2')
   })
 })

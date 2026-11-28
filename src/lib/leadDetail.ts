@@ -21,6 +21,8 @@ export type LeadDetail = {
   country: Country | null
   instagram_handle: string | null
   is_mql: boolean | null
+  qualified_at: string | null
+  qualified_by: string | null
   is_important: boolean
   ad_budget_fit: boolean | null
   ad_budget_range: string | null
@@ -74,7 +76,7 @@ export type TimelineItem =
       deliveryStatus: DeliveryStatus | null
       notSentReason: NotSentReason | null
     }
-  | { type: 'change'; id: string; at: string; by: string | null; field: 'stage' | 'queue_status' | 'owner_id'; from: string | null; to: string | null }
+  | { type: 'change'; id: string; at: string; by: string | null; field: 'stage' | 'queue_status' | 'owner_id' | 'is_mql'; from: string | null; to: string | null }
 
 export type Template = { id: string; name: string; language: string; body: string }
 
@@ -247,4 +249,11 @@ export async function retryMetaEvent(id: string): Promise<'OK' | 'EVENT_NOT_RETR
   const { error } = await client().rpc('retry_meta_event', { p_id: id })
   if (!error) return 'OK'
   return error.message.includes('EVENT_NOT_RETRYABLE') ? 'EVENT_NOT_RETRYABLE' : 'UNKNOWN'
+}
+
+// Qualificar (28/11/2026): marca MQL sem mudar a etapa; o banco envia LeadMQL se o lead veio do formulário.
+export async function qualifyLead(leadId: string): Promise<'LEAD_READ_ONLY' | 'UNKNOWN' | null> {
+  const { error } = await client().rpc('qualify_lead', { p_lead_id: leadId })
+  if (!error) return null
+  return error.message?.includes('LEAD_READ_ONLY') ? 'LEAD_READ_ONLY' : 'UNKNOWN'
 }

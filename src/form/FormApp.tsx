@@ -117,15 +117,10 @@ export default function FormApp({ slug }: { slug: string }) {
     const contactKeys = new Set(nextSteps[0].fields.map((item) => item.key))
     const choices = Object.fromEntries(Object.entries(next).filter(([key]) => !contactKeys.has(key)))
     const submitId = newEventId()
-    const mqlId = newEventId()
     setBusy(true)
     try {
-      const result = await api.finishSubmission(submissionId, choices, {
-        [EVENTS.submit]: submitId,
-        ...(form.definition.mql ? { [EVENTS.mql]: mqlId } : {}),
-      })
+      await api.finishSubmission(submissionId, choices, { [EVENTS.submit]: submitId })
       trackEvent(EVENTS.submit, submitId)
-      if (result.isMql) trackEvent(EVENTS.mql, mqlId)
       setScreen('thanks')
     } catch (caught) {
       setError(caught instanceof api.FormApiError ? caught.message : 'UNKNOWN')
