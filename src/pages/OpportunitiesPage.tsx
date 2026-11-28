@@ -1,4 +1,4 @@
-import { OwnerAvatar } from '../components/OwnerAvatar'
+import { OwnerTag } from '../components/OwnerTag'
 import { RelativeTime } from '../components/RelativeTime'
 import { CampaignSelect } from '../components/CampaignSelect'
 import { campaignOptions, matchesCampaign } from '../lib/campaigns'
@@ -176,7 +176,7 @@ export function OpportunitiesPage() {
                   <p className="truncate text-xs text-muted">{t('pages.opportunities.lossReason', { reason: card.loss_reason_name })}</p>
                 )}
                 <div className="mt-1 flex items-center gap-2 text-xs text-muted">
-                  <OwnerAvatar name={ownerName(card.owner_id)} />
+                  <OwnerTag name={ownerName(card.owner_id)} />
                   <span className="min-w-0 truncate">
                     {t('pages.opportunities.created')} <RelativeTime value={card.created_at} />
                   </span>

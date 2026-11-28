@@ -1,4 +1,4 @@
-import { OwnerAvatar } from '../components/OwnerAvatar'
+import { OwnerTag } from '../components/OwnerTag'
 import { RelativeTime } from '../components/RelativeTime'
 import { SortSelect } from '../components/SortSelect'
 import { campaignOptions } from '../lib/campaigns'
@@ -213,7 +213,7 @@ export function LeadsPage() {
                 {[row.company_name, row.lead_type_name, row.country && t(`codes.country.${row.country}`)].filter(Boolean).join(' · ')}
               </p>
               <div className="mt-2 flex items-center gap-2 text-xs">
-                <OwnerAvatar name={ownerName(row.owner_id)} />
+                <OwnerTag name={ownerName(row.owner_id)} />
                 <span className="min-w-0 truncate text-muted">
                   {t('pages.leads.entered')} <RelativeTime value={row.created_at} />
                 </span>
@@ -278,7 +278,7 @@ export function LeadsPage() {
                 <span className="flex shrink-0 items-center gap-2 text-sm">
                   <span className="rounded-full bg-selected px-2.5 py-1 text-action">{t(`codes.leadStage.${row.stage}`)}</span>
                   <RelativeTime value={row.created_at} className="text-xs text-muted" />
-                  <OwnerAvatar name={ownerName(row.owner_id)} />
+                  <OwnerTag name={ownerName(row.owner_id)} />
                 </span>
               </Link>
             </li>

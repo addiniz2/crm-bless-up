@@ -1,4 +1,4 @@
-import { OwnerAvatar } from '../components/OwnerAvatar'
+import { OwnerTag } from '../components/OwnerTag'
 import { RelativeTime } from '../components/RelativeTime'
 import { SortSelect } from '../components/SortSelect'
 import { campaignOptions } from '../lib/campaigns'
@@ -182,7 +182,6 @@ export function QueuePage() {
                   <ImportantToggle value={row.is_important} name={row.full_name} onChange={(value) => void toggleImportant(row.id, value)} />
                   <div className="min-w-0">
                   <span className="flex min-w-0 items-center gap-2">
-                    <OwnerAvatar name={users.find((user) => user.id === row.owner_id)?.full_name} />
                     <Link to={`/leads/${row.id}`} state={{ from: '/' }} className="block truncate font-medium text-action underline-offset-2 hover:underline">
                       {row.full_name}
                     </Link>
@@ -196,9 +195,7 @@ export function QueuePage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1 text-xs">
-                  {row.owner_id === null && (
-                    <span className="rounded-full bg-warning-bg px-2 py-1 text-warning">{t('pages.queue.unassigned')}</span>
-                  )}
+                  <OwnerTag name={users.find((user) => user.id === row.owner_id)?.full_name} />
                   {row.is_overdue && <span className="rounded-full bg-risk-bg px-2 py-1 text-risk">{t('pages.queue.overdue')}</span>}
                   {row.queue_status === 'IN_PROGRESS' && row.missing_next_step && (
                     <span className="rounded-full bg-warning-bg px-2 py-1 text-warning">{t('pages.queue.missingNextStep')}</span>
