@@ -19,9 +19,12 @@
       "opportunities": "Oportun.",
       "customers": "Clientes",
       "settings": "Ajustes",
-      "dashboard": "Painel"
+      "dashboard": "Painel",
+      "agenda": "Agenda"
     },
-    "dashboard": "Painel"
+    "dashboard": "Painel",
+    "agenda": "Agenda",
+    "agendaCount": "{{count}} para hoje"
   },
   "login": {
     "title": "Entrar no CRM",
@@ -107,7 +110,8 @@
         "LEAD_READ_ONLY": "Lead convertido não muda de etapa.",
         "USE_CONVERT_LEAD": "Para converter, use o botão Converter na ficha do lead.",
         "LEAD_NOT_FOUND": "Lead não encontrado.",
-        "UNKNOWN": "Não foi possível mudar a etapa. Tente de novo."
+        "UNKNOWN": "Não foi possível mudar a etapa. Tente de novo.",
+        "MEETING_DATE_REQUIRED": "Para agendar a reunião, informe a data e a hora."
       },
       "emptyFiltered": "Nenhum lead com estes filtros",
       "createdAt": "Entrada: {{date}}",
@@ -509,7 +513,8 @@
       "contact": "Contato",
       "qualify": "Qualificar",
       "disqualify": "Desqualificar"
-    }
+    },
+    "backToAgenda": "Voltar para a Agenda"
   },
   "search": {
     "title": "Buscar lead",
@@ -668,5 +673,50 @@
     "queueText": "Bom trabalho! Confira as outras abas ou volte mais tarde.",
     "opportunitiesText": "Uma oportunidade nasce quando um lead é convertido na ficha dele.",
     "customersText": "Uma conta vira cliente quando a oportunidade é marcada como ganha."
+  },
+  "meeting": {
+    "title": "Agendar reunião",
+    "lead": "Reunião com {{name}}",
+    "date": "Data",
+    "time": "Hora",
+    "note": "Assunto da reunião",
+    "confirm": "Agendar reunião",
+    "required": "Informe a data e a hora da reunião."
+  },
+  "agenda": {
+    "title": "Agenda",
+    "subtitle": "Próximos passos e reuniões dos leads. Para agendar, registre um contato com próximo passo ou mova o lead para \"Reunião agendada\".",
+    "scope": "De quem",
+    "scopes": {
+      "mine": "Minha agenda",
+      "team": "Toda a equipe"
+    },
+    "view": "Visão",
+    "views": {
+      "list": "Lista",
+      "week": "Semana"
+    },
+    "overdue": "Atrasados",
+    "today": "Hoje",
+    "tomorrow": "Amanhã",
+    "nothing": "Nada agendado.",
+    "meeting": "Reunião",
+    "meetingNoNote": "Reunião agendada",
+    "noNote": "Próximo passo sem descrição",
+    "reschedule": "Reagendar",
+    "rescheduleTitle": "Reagendar: {{name}}",
+    "saveDate": "Salvar nova data",
+    "quick": {
+      "hour": "+1 hora",
+      "tomorrow": "Amanhã",
+      "week": "+1 semana"
+    },
+    "rescheduled": "Próximo passo reagendado",
+    "rescheduleError": "Não foi possível reagendar. Tente de novo.",
+    "previousWeek": "Semana anterior",
+    "nextWeek": "Próxima semana",
+    "thisWeek": "Esta semana",
+    "emptyTitle": "Nada agendado para os próximos dias",
+    "emptyText": "Registre um contato com próximo passo ou agende uma reunião para planejar a semana."
   }
 }

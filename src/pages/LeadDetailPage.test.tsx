@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -173,6 +173,27 @@ describe('ficha do lead', () => {
     renderPage()
     await user.click((await screen.findAllByRole('button', { name: 'Desqualificar' }))[0])
     expect(await screen.findByText('Nenhum motivo de desqualificação cadastrado ainda.')).toBeInTheDocument()
+  })
+
+  it('mover para Reunião agendada exige data e hora e envia a reunião', async () => {
+    api.changeLeadStage.mockResolvedValue(null)
+    const user = userEvent.setup()
+    renderPage()
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Etapa' }), 'MEETING_SCHEDULED')
+    expect(api.changeLeadStage).not.toHaveBeenCalled()
+    const dialog = screen.getByRole('dialog')
+    await user.clear(within(dialog).getByLabelText('Data'))
+    await user.click(within(dialog).getByRole('button', { name: 'Agendar reunião' }))
+    expect(api.changeLeadStage).not.toHaveBeenCalled()
+    await user.type(within(dialog).getByLabelText('Data'), '2026-12-03')
+    await user.clear(within(dialog).getByLabelText('Hora'))
+    await user.type(within(dialog).getByLabelText('Hora'), '15:30')
+    await user.type(within(dialog).getByLabelText(/Assunto da reunião/), 'Apresentar proposta')
+    await user.click(within(dialog).getByRole('button', { name: 'Agendar reunião' }))
+    expect(api.changeLeadStage).toHaveBeenCalledWith('l1', 'MEETING_SCHEDULED', undefined, {
+      at: new Date('2026-12-03T15:30').toISOString(),
+      note: 'Apresentar proposta',
+    })
   })
 
   it('lead pendente mostra o selo e Qualificar chama o banco', async () => {

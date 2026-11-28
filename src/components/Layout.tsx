@@ -1,6 +1,9 @@
 import { BrandLogo } from './BrandLogo'
 import type { ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { todayCount } from '../lib/agenda'
+import { peekSnapshot } from '../lib/cache'
+import type { QueueRow } from '../lib/queue'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/context'
 
@@ -38,6 +41,12 @@ const ICONS = {
       <path d="m12 4 2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 15.8l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z" />
     </Icon>
   ),
+  agenda: (
+    <Icon>
+      <rect x="3.5" y="5" width="17" height="15" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </Icon>
+  ),
   dashboard: (
     <Icon>
       <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
@@ -60,6 +69,7 @@ const SEARCH_ICON = (
 
 const NAV_ITEMS = [
   { to: '/', key: 'queue', end: true },
+  { to: '/agenda', key: 'agenda', end: false },
   { to: '/leads', key: 'leads', end: false },
   { to: '/oportunidades', key: 'opportunities', end: false },
   { to: '/clientes', key: 'customers', end: false },
@@ -71,7 +81,20 @@ const NAV_ITEMS = [
 // Computador (a partir de 768 px): menu lateral fixo. O conteúdo usa a largura disponível até 1600 px.
 export function Layout() {
   const { t } = useTranslation()
-  const { signOut } = useAuth()
+  const { session, signOut } = useAuth()
+  // Recalcula a cada navegação, a partir da última lista da fila guardada no aparelho.
+  useLocation()
+  const rows = peekSnapshot<QueueRow[]>('queue')
+  const agendaToday = rows ? todayCount(rows, session?.user.id ?? null) : 0
+  const countBadge = (key: string) =>
+    key === 'agenda' && agendaToday > 0 ? (
+      <span
+        aria-label={t('nav.agendaCount', { count: agendaToday })}
+        className="ml-auto rounded-full bg-action px-1.5 text-[11px] font-semibold leading-5 text-white"
+      >
+        {agendaToday}
+      </span>
+    ) : null
 
   return (
     <div className="flex min-h-full flex-col md:flex-row">
@@ -108,6 +131,7 @@ export function Layout() {
                 >
                   {ICONS[item.key]}
                   {t(`nav.${item.key}`)}
+                  {countBadge(item.key)}
                 </NavLink>
               </li>
             ))}
@@ -133,6 +157,9 @@ export function Layout() {
           <NavLink to="/busca" aria-label={t('search.title')} className="inline-flex size-11 items-center justify-center rounded-lg text-ink-soft">
             {SEARCH_ICON}
           </NavLink>
+          <NavLink to="/configuracoes" aria-label={t('nav.settings')} className="inline-flex size-11 items-center justify-center rounded-lg text-ink-soft">
+            {ICONS.settings}
+          </NavLink>
           <button type="button" onClick={() => void signOut()} className="min-h-11 rounded-lg px-3 text-sm text-muted">
             {t('nav.signOut')}
           </button>
@@ -148,19 +175,24 @@ export function Layout() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <ul className="grid grid-cols-6">
-          {NAV_ITEMS.map((item) => (
+          {NAV_ITEMS.filter((item) => item.key !== 'settings').map((item) => (
             <li key={item.to}>
               <NavLink
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                  `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
                     isActive ? 'text-action' : 'text-muted'
                   }`
                 }
               >
                 {ICONS[item.key]}
                 {t(`nav.short.${item.key}`)}
+                {item.key === 'agenda' && agendaToday > 0 && (
+                  <span aria-hidden="true" className="absolute top-1.5 right-[calc(50%-1.25rem)] rounded-full bg-action px-1 text-[10px] font-semibold leading-4 text-white">
+                    {agendaToday}
+                  </span>
+                )}
               </NavLink>
             </li>
           ))}

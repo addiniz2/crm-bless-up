@@ -1,3 +1,4 @@
+import { MeetingDialog } from '../components/MeetingDialog'
 import { Badge } from '../components/Badge'
 import { LEAD_STAGE_TONE } from '../lib/badges'
 import { OwnerTag } from '../components/OwnerTag'
@@ -27,7 +28,7 @@ import { BOARD_STAGES, changeLeadStage, listReasons, type Reason, type StageErro
 import { listUsers, setLeadImportant, type AppUser } from '../lib/queue'
 import type { SaveError } from '../lib/leads'
 
-type Panel = 'conversation' | 'contact' | 'disqualify' | 'editContact' | 'convert' | null
+type Panel = 'conversation' | 'contact' | 'disqualify' | 'editContact' | 'convert' | 'meeting' | null
 
 const inputClass =
   'mt-1 block min-h-11 w-full rounded-lg border border-line bg-card px-3 text-base text-ink focus:border-action focus:outline-none'
@@ -47,7 +48,8 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 // Ficha do lead (BU-10): dados, linha do tempo, Registrar contato, Iniciar conversa e Desqualificar.
 export function LeadDetailPage() {
   const { id = '' } = useParams()
-  const fromQueue = (useLocation().state as { from?: string } | null)?.from === '/'
+  const from = (useLocation().state as { from?: string } | null)?.from
+  const back = from === '/' ? { to: '/', key: 'leadDetail.backToQueue' } : from === '/agenda' ? { to: '/agenda', key: 'leadDetail.backToAgenda' } : { to: '/leads', key: 'leadDetail.back' }
   const { t, i18n } = useTranslation()
   const [lead, setLead] = useState<LeadDetail | null | undefined>(undefined)
   const [timeline, setTimeline] = useState<TimelineItem[]>([])
@@ -133,8 +135,8 @@ export function LeadDetailPage() {
 
   return (
     <section className="mx-auto max-w-4xl">
-      <Link to={fromQueue ? '/' : '/leads'} className="mb-3 inline-flex min-h-11 items-center text-sm text-action">
-        ← {t(fromQueue ? 'leadDetail.backToQueue' : 'leadDetail.back')}
+      <Link to={back.to} className="mb-3 inline-flex min-h-11 items-center text-sm text-action">
+        ← {t(back.key)}
       </Link>
 
       <header className="mb-4">
@@ -180,6 +182,10 @@ export function LeadDetailPage() {
             value={lead.stage}
             onChange={async (event) => {
               setStageError(null)
+              if (event.target.value === 'MEETING_SCHEDULED') {
+                setPanel('meeting')
+                return
+              }
               const result = await changeLeadStage(lead.id, event.target.value)
               if (result) setStageError(result)
               else toast.show(t('toast.stageChanged'))
@@ -400,6 +406,19 @@ export function LeadDetailPage() {
       {panel === 'contact' && <ContactDialog leadId={lead.id} onClose={() => setPanel(null)} onDone={fetchAll} />}
       {panel === 'convert' && <ConvertDialog lead={lead} onClose={() => setPanel(null)} />}
       {panel === 'editContact' && <EditContactDialog lead={lead} onClose={() => setPanel(null)} onDone={fetchAll} />}
+      {panel === 'meeting' && (
+        <MeetingDialog
+          leadName={lead.full_name}
+          onClose={() => setPanel(null)}
+          onConfirm={async (meeting) => {
+            setPanel(null)
+            const result = await changeLeadStage(lead.id, 'MEETING_SCHEDULED', undefined, meeting)
+            if (result) setStageError(result)
+            else toast.show(t('toast.stageChanged'))
+            await fetchAll()
+          }}
+        />
+      )}
       {panel === 'disqualify' && <DisqualifyDialog leadId={lead.id} isMql={lead.is_mql === true && lead.site_form_id !== null} onClose={() => setPanel(null)} onDone={fetchAll} />}
 
       {!closed && (

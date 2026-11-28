@@ -18,7 +18,7 @@ do $$ begin
   exception when others then if sqlerrm <> 'DISQUALIFICATION_REASON_REQUIRED' then raise; end if; end;
 end $$;
 
-select public.change_lead_stage('cccccccc-0000-0000-0000-000000000001','MEETING_SCHEDULED');
+select public.change_lead_stage('cccccccc-0000-0000-0000-000000000001','MEETING_SCHEDULED', null, now() + interval '1 day');
 insert into public.activity (lead_id, kind, body) values ('cccccccc-0000-0000-0000-000000000001','CALL','ligação');
 select public.convert_lead('cccccccc-0000-0000-0000-000000000001', null, 'ORGANIZATION', 450.00, 'EUR') ->> 'opportunity_id' as opp \gset
 select stage, converted_account_id is not null as linked from public.lead;
@@ -569,7 +569,7 @@ begin
   values ('Dash Teste', '34611000007', 'ES', 'aaaaaaaa-0000-0000-0000-000000000001', v_src, 'WEBSITE', '999000000000001', true) returning id into g;
 
   -- A: reunião e depois convertido e ganho (EUR); E: convertido e ganho (BRL), sem passar por reunião
-  perform public.change_lead_stage(a, 'MEETING_SCHEDULED');
+  perform public.change_lead_stage(a, 'MEETING_SCHEDULED', null, now() + interval '1 day');
   perform public.convert_lead(a, 'Dash A Ltda', 'ORGANIZATION', 500, 'EUR');
   perform public.change_opportunity_stage((select id from public.opportunity where source_lead_id = a), 'WON');
   perform public.convert_lead(e, null, 'PERSON', 1500, 'BRL');
@@ -599,6 +599,38 @@ begin
   if not exists (select 1 from public.dashboard_campaigns() where campaign_id = '999000000000001') then
     raise exception 'FALHA: campanha na lista do dashboard';
   end if;
+end $$;
+
+-- 20261128000006: agenda (reunião exige data e hora; reagendar)
+do $$
+declare v_lead uuid; v_at timestamptz := date_trunc('minute', now() + interval '2 days'); r public.lead%rowtype;
+begin
+  insert into public.lead (full_name, whatsapp, country, lead_type_id, lead_source_id, capture_channel, next_step, next_step_at)
+  values ('Agenda Ana', '34611000099', 'ES', 'aaaaaaaa-0000-0000-0000-000000000001', (select id from public.lead_source limit 1), 'MANUAL',
+          'Ligar', now() + interval '1 hour')
+  returning id into v_lead;
+  begin
+    perform public.change_lead_stage(v_lead, 'MEETING_SCHEDULED');
+    raise exception 'FALHA: reunião sem data';
+  exception when raise_exception then
+    if sqlerrm <> 'MEETING_DATE_REQUIRED' then raise; end if;
+  end;
+  perform public.change_lead_stage(v_lead, 'MEETING_SCHEDULED', null, v_at, '  Apresentar proposta ');
+  select * into r from public.lead where id = v_lead;
+  if r.stage <> 'MEETING_SCHEDULED' or r.next_step_at <> v_at or r.next_step <> 'Apresentar proposta' then
+    raise exception 'FALHA: reunião vira o próximo passo %', row_to_json(r);
+  end if;
+  perform public.reschedule_next_step(v_lead, v_at + interval '1 day');
+  if (select next_step_at from public.lead where id = v_lead) <> v_at + interval '1 day'
+     or (select next_step from public.lead where id = v_lead) <> 'Apresentar proposta' then
+    raise exception 'FALHA: reagendar muda só a data';
+  end if;
+  begin
+    perform public.reschedule_next_step(v_lead, null);
+    raise exception 'FALHA: reagendar sem data';
+  exception when raise_exception then
+    if sqlerrm <> 'NEXT_STEP_DATE_REQUIRED' then raise; end if;
+  end;
 end $$;
 
 select 'TODOS_OS_TESTES_OK' as resultado;

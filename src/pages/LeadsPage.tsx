@@ -9,7 +9,8 @@ import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BOARD_STAGES, changeLeadStage, getIndicators, type BoardStage, type Indicators, type StageError } from '../lib/pipeline'
+import { BOARD_STAGES, changeLeadStage, getIndicators, type BoardStage, type Indicators, type Meeting, type StageError } from '../lib/pipeline'
+import { MeetingDialog } from '../components/MeetingDialog'
 import { LeadFilters } from '../components/LeadFilters'
 import { Loading } from '../components/Loading'
 import { StageBoard } from '../components/StageBoard'
@@ -88,13 +89,20 @@ export function LeadsPage() {
     }
   }
 
-  async function move(leadId: string, stage: BoardStage) {
+  const [meetingFor, setMeetingFor] = useState<QueueRow | null>(null)
+
+  async function move(leadId: string, stage: BoardStage, meeting?: Meeting) {
     const current = rows?.find((row) => row.id === leadId)
     if (!current || current.stage === stage) return
+    // Reunião agendada exige data e hora: abre a janela antes de mover
+    if (stage === 'MEETING_SCHEDULED' && !meeting) {
+      setMeetingFor(current)
+      return
+    }
     setStageError(null)
     // Mostra a mudança na hora; se o banco recusar, recarrega o estado real.
     setRows((previous) => previous?.map((row) => (row.id === leadId ? { ...row, stage } : row)) ?? null)
-    const error = await changeLeadStage(leadId, stage)
+    const error = await changeLeadStage(leadId, stage, undefined, meeting)
     if (error) setStageError(error)
     else toast.show(t('toast.stageChanged'))
     await fetchAll()
@@ -293,6 +301,17 @@ export function LeadsPage() {
             </li>
           ))}
         </ul>
+      )}
+      {meetingFor && (
+        <MeetingDialog
+          leadName={meetingFor.full_name}
+          onClose={() => setMeetingFor(null)}
+          onConfirm={async (meeting) => {
+            const lead = meetingFor
+            setMeetingFor(null)
+            await move(lead.id, 'MEETING_SCHEDULED', meeting)
+          }}
+        />
       )}
     </section>
   )

@@ -18,9 +18,10 @@ export type StageError =
   | 'LEAD_READ_ONLY'
   | 'USE_CONVERT_LEAD'
   | 'LEAD_NOT_FOUND'
+  | 'MEETING_DATE_REQUIRED'
   | 'UNKNOWN'
 
-const KNOWN_ERRORS: StageError[] = ['DISQUALIFICATION_REASON_REQUIRED', 'LEAD_READ_ONLY', 'USE_CONVERT_LEAD', 'LEAD_NOT_FOUND']
+const KNOWN_ERRORS: StageError[] = ['DISQUALIFICATION_REASON_REQUIRED', 'LEAD_READ_ONLY', 'USE_CONVERT_LEAD', 'LEAD_NOT_FOUND', 'MEETING_DATE_REQUIRED']
 
 function client() {
   if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
@@ -38,11 +39,16 @@ export async function getIndicators(): Promise<Indicators> {
   return data as Indicators
 }
 
-export async function changeLeadStage(leadId: string, stage: string, reasonId?: string): Promise<StageError | null> {
+// Reunião agendada exige data e hora (28/11/2026): a reunião vira o próximo passo do lead
+export type Meeting = { at: string; note: string }
+
+export async function changeLeadStage(leadId: string, stage: string, reasonId?: string, meeting?: Meeting): Promise<StageError | null> {
   const { error } = await client().rpc('change_lead_stage', {
     p_lead_id: leadId,
     p_stage: stage,
     p_reason_id: reasonId ?? null,
+    p_meeting_at: meeting?.at ?? null,
+    p_meeting_note: meeting?.note ?? null,
   })
   return error ? ruleErrorFrom(error, KNOWN_ERRORS, 'UNKNOWN') : null
 }
@@ -65,4 +71,10 @@ async function loadReasons(kind: 'DISQUALIFICATION' | 'LOSS'): Promise<Reason[]>
     .order('name')
   if (error) throw error
   return data
+}
+
+export async function rescheduleNextStep(leadId: string, at: string): Promise<'LEAD_READ_ONLY' | 'UNKNOWN' | null> {
+  const { error } = await client().rpc('reschedule_next_step', { p_lead_id: leadId, p_at: at })
+  if (!error) return null
+  return error.message?.includes('LEAD_READ_ONLY') ? 'LEAD_READ_ONLY' : 'UNKNOWN'
 }
