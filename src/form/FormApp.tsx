@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandLogo'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from './api'
@@ -386,17 +387,13 @@ function ErrorMessage({ children }: { children: ReactNode }) {
 }
 
 function Shell({ progress, children }: { progress: number; children: ReactNode }) {
-  const { t } = useTranslation()
   return (
     <div className="flex min-h-dvh flex-col bg-card">
       <div className="fixed inset-x-0 top-0 z-10 h-1 bg-line/60">
         <div className="h-1 bg-action transition-[width] duration-500 ease-out" style={{ width: `${progress}%` }} />
       </div>
       <header className="flex justify-center px-6 pb-2 pt-8">
-        <span className="text-2xl font-bold tracking-tight text-ink">
-          {t('form.brand')}
-          <span className="text-brand">.</span>
-        </span>
+        <BrandLogo className="h-8 w-auto sm:h-9" />
       </header>
       <main className="flex flex-1 flex-col px-6 pb-44 pt-8 sm:pb-28 sm:pt-12">
         <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col sm:justify-center">{children}</div>

@@ -1,3 +1,5 @@
+import { EmptyState } from '../components/EmptyState'
+import { Badge } from '../components/Badge'
 import { OwnerTag } from '../components/OwnerTag'
 import { RelativeTime } from '../components/RelativeTime'
 import { SortSelect } from '../components/SortSelect'
@@ -166,9 +168,7 @@ export function QueuePage() {
 
       {!rows && !loadFailed && <Loading rows={6} />}
 
-      {rows && visible.length === 0 && (
-        <div className="rounded-card border border-line bg-card p-6 text-muted">{t('pages.queue.emptyTab')}</div>
-      )}
+      {rows && visible.length === 0 && <EmptyState icon="check" title={t('pages.queue.emptyTab')} text={t('empty.queueText')} />}
 
       {visible.length > 0 && (
         <ul className="space-y-3" role="tabpanel">
@@ -196,18 +196,18 @@ export function QueuePage() {
                 </div>
                 <div className="flex flex-wrap gap-1 text-xs">
                   <OwnerTag name={users.find((user) => user.id === row.owner_id)?.full_name} />
-                  {row.is_overdue && <span className="rounded-full bg-risk-bg px-2 py-1 text-risk">{t('pages.queue.overdue')}</span>}
+                  {row.is_overdue && <Badge tone="risk">{t('pages.queue.overdue')}</Badge>}
                   {row.queue_status === 'IN_PROGRESS' && row.missing_next_step && (
-                    <span className="rounded-full bg-warning-bg px-2 py-1 text-warning">{t('pages.queue.missingNextStep')}</span>
+                    <Badge tone="warning">{t('pages.queue.missingNextStep')}</Badge>
                   )}
                   {row.pending_delivery_confirmation && (
-                    <span className="rounded-full bg-warning-bg px-2 py-1 text-warning">{t('pages.queue.pendingDelivery')}</span>
+                    <Badge tone="warning">{t('pages.queue.pendingDelivery')}</Badge>
                   )}
                   {row.whatsapp_status === 'INVALID' && (
-                    <span className="rounded-full bg-risk-bg px-2 py-1 text-risk">{t('pages.queue.whatsappInvalid')}</span>
+                    <Badge tone="risk">{t('pages.queue.whatsappInvalid')}</Badge>
                   )}
                   {row.needs_completion && (
-                    <span className="rounded-full bg-warning-bg px-2 py-1 text-warning">{t('pages.queue.needsCompletion')}</span>
+                    <Badge tone="warning">{t('pages.queue.needsCompletion')}</Badge>
                   )}
                 </div>
               </div>

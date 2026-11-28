@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandLogo'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -38,6 +39,7 @@ export function ResetPasswordPage() {
   return (
     <div className="flex min-h-full items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-card border border-line bg-card p-6">
+        <BrandLogo className="mb-6 h-8 w-auto" />
         <h1 className="mb-6 text-xl font-semibold">{t('resetPassword.title')}</h1>
 
         {!session ? (

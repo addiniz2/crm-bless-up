@@ -1,3 +1,6 @@
+import { EmptyState } from '../components/EmptyState'
+import { Badge } from '../components/Badge'
+import { LEAD_STAGE_TONE } from '../lib/badges'
 import { OwnerTag } from '../components/OwnerTag'
 import { RelativeTime } from '../components/RelativeTime'
 import { SortSelect } from '../components/SortSelect'
@@ -186,11 +189,17 @@ export function LeadsPage() {
 
       {!rows && !failed && <Loading variant={view === 'board' ? 'board' : 'list'} rows={6} />}
 
-      {visible && visible.length === 0 && (
-        <div className="rounded-card border border-line bg-card p-6 text-muted">
-          {t(rows && rows.length > 0 ? 'pages.leads.emptyFiltered' : 'pages.leads.empty')}
-        </div>
-      )}
+      {visible && visible.length === 0 &&
+        (rows && rows.length > 0 ? (
+          <EmptyState
+            icon="search"
+            title={t('pages.leads.emptyFiltered')}
+            text={t('empty.filteredText')}
+            action={{ label: t('filters.clear'), onClick: () => setFilters(NO_FILTERS) }}
+          />
+        ) : (
+          <EmptyState title={t('pages.leads.empty')} text={t('empty.leadsText')} action={{ label: t('pages.leads.new'), to: '/leads/novo' }} />
+        ))}
 
       {visible && visible.length > 0 && view === 'board' && (
         <StageBoard
@@ -276,7 +285,7 @@ export function LeadsPage() {
                   )}
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-sm">
-                  <span className="rounded-full bg-selected px-2.5 py-1 text-action">{t(`codes.leadStage.${row.stage}`)}</span>
+                  <Badge tone={LEAD_STAGE_TONE[row.stage]}>{t(`codes.leadStage.${row.stage}`)}</Badge>
                   <RelativeTime value={row.created_at} className="text-xs text-muted" />
                   <OwnerTag name={ownerName(row.owner_id)} />
                 </span>

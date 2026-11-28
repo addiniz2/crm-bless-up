@@ -1,3 +1,4 @@
+import { EmptyState } from '../components/EmptyState'
 import { OwnerTag } from '../components/OwnerTag'
 import { RelativeTime } from '../components/RelativeTime'
 import { CampaignSelect } from '../components/CampaignSelect'
@@ -130,7 +131,7 @@ export function OpportunitiesPage() {
       {!cards && !failed && <Loading variant="board" />}
 
       {cards && cards.length === 0 && (
-        <div className="rounded-card border border-line bg-card p-6 text-muted">{t('pages.opportunities.empty')}</div>
+        <EmptyState title={t('pages.opportunities.empty')} text={t('empty.opportunitiesText')} action={{ label: t('nav.leads'), to: '/leads' }} />
       )}
 
       {cards && cards.length > 0 && (

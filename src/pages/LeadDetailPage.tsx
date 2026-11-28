@@ -1,3 +1,6 @@
+import { Badge } from '../components/Badge'
+import { LEAD_STAGE_TONE } from '../lib/badges'
+import { OwnerTag } from '../components/OwnerTag'
 import { Loading } from '../components/Loading'
 import { CampaignCard } from '../components/CampaignCard'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
@@ -142,12 +145,10 @@ export function LeadDetailPage() {
           )}
           {readOnly && lead.is_important && <ImportantBadge />}
         </div>
-        <p className="mt-1 flex flex-wrap gap-2 text-sm">
-          <span className="rounded-full bg-selected px-2.5 py-1 text-action">{t(`codes.leadStage.${lead.stage}`)}</span>
-          {!closed && <span className="rounded-full bg-card px-2.5 py-1 text-ink-soft">{t(`codes.queueStatus.${lead.queue_status}`)}</span>}
-          <span className={`rounded-full px-2.5 py-1 ${lead.owner_id ? 'bg-card text-ink-soft' : 'bg-warning-bg text-warning'}`}>
-            {userName(lead.owner_id) ?? t('pages.queue.unassigned')}
-          </span>
+        <p className="mt-2 flex flex-wrap items-center gap-2">
+          <Badge tone={LEAD_STAGE_TONE[lead.stage]}>{t(`codes.leadStage.${lead.stage}`)}</Badge>
+          {!closed && <Badge>{t(`codes.queueStatus.${lead.queue_status}`)}</Badge>}
+          <OwnerTag name={userName(lead.owner_id)} />
           {!closed && <QualificationBadge isMql={lead.is_mql} />}
         </p>
         {readOnly && (

@@ -62,6 +62,6 @@ describe('clientes', () => {
 
     await user.clear(screen.getByLabelText('Nome'))
     await user.selectOptions(screen.getByLabelText('Responsável'), 'NONE')
-    expect(screen.getByText('Nenhum cliente com estes filtros.')).toBeInTheDocument()
+    expect(screen.getByText('Nenhum cliente com estes filtros')).toBeInTheDocument()
   })
 })

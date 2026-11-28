@@ -34,6 +34,8 @@ body,
 
 body {
   @apply bg-page font-sans text-ink antialiased;
+  /* Refino visual (28/11/2026): números com largura fixa, para contadores e valores alinharem */
+  font-variant-numeric: tabular-nums;
 }
 
 /* Formulário do site: entrada suave de cada tela (desligada para quem prefere menos movimento) */

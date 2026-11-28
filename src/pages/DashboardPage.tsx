@@ -1,3 +1,4 @@
+import { EmptyState } from '../components/EmptyState'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FilterPanel } from '../components/FilterPanel'
@@ -178,7 +179,13 @@ export function DashboardPage() {
 
       {!summary && loading && !failed && <Loading variant="cards" />}
 
-      {summary && (
+      {summary && summary.new === 0 && !loading && (
+        <div className="mb-4">
+          <EmptyState icon="chart" title={t('dashboard.emptyTitle')} text={t('dashboard.emptyText')} />
+        </div>
+      )}
+
+      {summary && summary.new > 0 && (
         <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={loading}>
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label={t('dashboard.cards.new')} value={summary.new} detail={t('dashboard.cards.pending', { count: summary.pending })} />

@@ -1,3 +1,4 @@
+import { Badge } from './Badge'
 import { useTranslation } from 'react-i18next'
 
 // Marcador "Importante" (17/11/2026): uma estrela que a equipe liga e desliga para destacar o registro.
@@ -45,5 +46,5 @@ export function ImportantToggle({
 // Selo de texto para quem não enxerga cor (e para leitores de tela), usado ao lado do nome
 export function ImportantBadge() {
   const { t } = useTranslation()
-  return <span className="rounded-full bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning">{t('important.badge')}</span>
+  return <Badge tone="warning">{t('important.badge')}</Badge>
 }

@@ -1,3 +1,4 @@
+import { BrandLogo } from './BrandLogo'
 import type { ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -75,9 +76,9 @@ export function Layout() {
   return (
     <div className="flex min-h-full flex-col md:flex-row">
       <aside className="hidden border-r border-line bg-card md:sticky md:top-0 md:flex md:h-screen md:w-56 md:shrink-0 md:flex-col">
-        <div className="px-5 py-6 text-lg font-semibold">
-          {t('app.name')}
-          <span className="text-brand">.</span>
+        <div className="flex items-end gap-2 px-5 py-6">
+          <BrandLogo className="h-7 w-auto" />
+          <span className="pb-0.5 text-xs font-semibold tracking-wide text-muted">{t('app.crm')}</span>
         </div>
         <div className="px-3 pb-3">
           <NavLink
@@ -124,9 +125,9 @@ export function Layout() {
       </aside>
 
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-card px-4 py-2 md:hidden">
-        <span className="text-lg font-semibold">
-          {t('app.name')}
-          <span className="text-brand">.</span>
+        <span className="flex items-end gap-2">
+          <BrandLogo className="h-6 w-auto" />
+          <span className="text-xs font-semibold tracking-wide text-muted">{t('app.crm')}</span>
         </span>
         <div className="flex items-center gap-1">
           <NavLink to="/busca" aria-label={t('search.title')} className="inline-flex size-11 items-center justify-center rounded-lg text-ink-soft">

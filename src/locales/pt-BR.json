@@ -1,7 +1,9 @@
 {
   "app": {
     "name": "CRM Bless Up",
-    "loading": "Carregando…"
+    "loading": "Carregando…",
+    "brandAlt": "Bless Up",
+    "crm": "CRM"
   },
   "nav": {
     "queue": "Minha fila",
@@ -46,7 +48,7 @@
         "AWAITING_REPLY": "Aguardando retorno",
         "OVERDUE": "Atrasados"
       },
-      "emptyTab": "Nenhum lead nesta aba.",
+      "emptyTab": "Nada pendente nesta aba",
       "filters": "Filtros",
       "owner": "Responsável",
       "country": "País",
@@ -81,7 +83,7 @@
     },
     "leads": {
       "title": "Leads",
-      "empty": "Nenhum lead cadastrado.",
+      "empty": "Nenhum lead ainda",
       "new": "Novo lead",
       "created": "Lead cadastrado.",
       "colName": "Nome",
@@ -107,7 +109,7 @@
         "LEAD_NOT_FOUND": "Lead não encontrado.",
         "UNKNOWN": "Não foi possível mudar a etapa. Tente de novo."
       },
-      "emptyFiltered": "Nenhum lead com estes filtros.",
+      "emptyFiltered": "Nenhum lead com estes filtros",
       "createdAt": "Entrada: {{date}}",
       "indicatorAction": {
         "in_funnel": "Ver todos",
@@ -119,7 +121,7 @@
     },
     "opportunities": {
       "title": "Oportunidades",
-      "empty": "Nenhuma oportunidade aberta.",
+      "empty": "Nenhuma oportunidade aberta",
       "openPipeline": "Em aberto",
       "wonThisMonth": "Ganhas no mês",
       "noneYet": "nenhuma",
@@ -151,7 +153,7 @@
     },
     "customers": {
       "title": "Clientes",
-      "empty": "Nenhum cliente na carteira.",
+      "empty": "Nenhum cliente na carteira",
       "activeCustomers": "Clientes ativos",
       "monthlyRevenue": "Receita mensal",
       "noneYet": "nenhuma",
@@ -171,7 +173,7 @@
       "filterOwner": "Responsável",
       "ownerAll": "Todos",
       "unassigned": "Sem responsável",
-      "emptyFiltered": "Nenhum cliente com estes filtros."
+      "emptyFiltered": "Nenhum cliente com estes filtros"
     },
     "settings": {
       "title": "Configurações",
@@ -650,12 +652,21 @@
         "offer": "Oferta",
         "won": "Ganho"
       }
-    }
+    },
+    "emptyTitle": "Nenhum lead entrou neste período",
+    "emptyText": "Escolha um período maior ou remova algum filtro."
   },
   "filters": {
     "active": "Filtros ativos",
     "remove": "Remover filtro {{label}}",
     "clear": "Limpar filtros",
     "enteredThisWeek": "Entraram nesta semana"
+  },
+  "empty": {
+    "filteredText": "Remova algum filtro ou limpe todos para ver a lista completa.",
+    "leadsText": "Os leads do formulário do site aparecem aqui sozinhos. Também dá para cadastrar um à mão.",
+    "queueText": "Bom trabalho! Confira as outras abas ou volte mais tarde.",
+    "opportunitiesText": "Uma oportunidade nasce quando um lead é convertido na ficha dele.",
+    "customersText": "Uma conta vira cliente quando a oportunidade é marcada como ganha."
   }
 }

@@ -1,3 +1,5 @@
+import { Badge } from '../components/Badge'
+import { LEAD_STAGE_TONE } from '../lib/badges'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -62,7 +64,7 @@ export function SearchPage() {
                     {[row.company_name, formatStoredWhatsapp(row.whatsapp), row.email].filter(Boolean).join(' · ')}
                   </span>
                 </span>
-                <span className="shrink-0 rounded-full bg-selected px-2.5 py-1 text-sm text-action">{t(`codes.leadStage.${row.stage}`)}</span>
+                <Badge tone={LEAD_STAGE_TONE[row.stage]}>{t(`codes.leadStage.${row.stage}`)}</Badge>
               </Link>
             </li>
           ))}

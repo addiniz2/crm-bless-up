@@ -1,3 +1,5 @@
+import { EmptyState } from '../components/EmptyState'
+import { Badge, type BadgeTone } from '../components/Badge'
 import { peekSnapshot, saveSnapshot } from '../lib/cache'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -8,11 +10,11 @@ import { CUSTOMER_STATUSES, getCustomerIndicators, listCustomers, type CustomerI
 import { formatMoney } from '../lib/opportunities'
 import { listUsers, type AppUser } from '../lib/queue'
 
-const STATUS_STYLE: Record<CustomerStatus, string> = {
-  ACTIVE: 'bg-healthy-bg text-healthy',
-  PAUSED: 'bg-warning-bg text-warning',
-  CANCELLATION_NOTICE: 'bg-risk-bg text-risk',
-  CANCELLED: 'bg-page text-muted',
+const STATUS_TONE: Record<CustomerStatus, BadgeTone> = {
+  ACTIVE: 'success',
+  PAUSED: 'warning',
+  CANCELLATION_NOTICE: 'risk',
+  CANCELLED: 'neutral',
 }
 
 // Clientes (BU-12, versão básica): mensalidade com moeda e totais separados por moeda.
@@ -157,11 +159,24 @@ export function CustomersPage() {
 
       {!rows && !failed && <Loading rows={5} />}
 
-      {rows && visible.length === 0 && (
-        <div className="rounded-card border border-line bg-card p-6 text-muted">
-          {t(rows.length > 0 ? 'pages.customers.emptyFiltered' : 'pages.customers.empty')}
-        </div>
-      )}
+      {rows && visible.length === 0 &&
+        (rows.length > 0 ? (
+          <EmptyState
+            icon="search"
+            title={t('pages.customers.emptyFiltered')}
+            text={t('empty.filteredText')}
+            action={{
+              label: t('filters.clear'),
+              onClick: () => {
+                setSearch('')
+                setStatus('')
+                setOwner('ALL')
+              },
+            }}
+          />
+        ) : (
+          <EmptyState title={t('pages.customers.empty')} text={t('empty.customersText')} action={{ label: t('nav.opportunities'), to: '/oportunidades' }} />
+        ))}
 
       {visible.length > 0 && (
         <ul className="divide-y divide-line rounded-card border border-line bg-card">
@@ -184,7 +199,7 @@ export function CustomersPage() {
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2 text-sm">
                 <span className="font-semibold">{formatMoney(row.monthly_fee, row.currency, i18n.language)}</span>
-                <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS_STYLE[row.status]}`}>{t(`codes.customerStatus.${row.status}`)}</span>
+                <Badge tone={STATUS_TONE[row.status]}>{t(`codes.customerStatus.${row.status}`)}</Badge>
                 {row.source_lead_id && (
                   <Link to={`/leads/${row.source_lead_id}`} className="inline-flex min-h-11 items-center text-action">
                     {t('pages.customers.history')}
