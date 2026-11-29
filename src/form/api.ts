@@ -6,7 +6,6 @@ const base = `${(import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? ''}
 // o formulário (ex.: São Paulo) e cada consulta ao banco atravessa o oceano: medido em 28/11/2026, 0,9 a 1,2 s
 // por chamada. Doc. Supabase "Regional Invocations": o parâmetro forceFunctionRegion serve para chamadas com CORS.
 const REGION = 'forceFunctionRegion=eu-central-1'
-const publishableKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? ''
 
 export class FormApiError extends Error {}
 
@@ -15,7 +14,10 @@ async function call<T>(init?: RequestInit, query = ''): Promise<T> {
   try {
     response = await fetch(`${base}?${REGION}${query ? `&${query}` : ''}`, {
       ...init,
-      headers: { 'Content-Type': 'application/json', apikey: publishableKey },
+      // Sem cabeçalhos próprios (apikey, application/json), o navegador não faz a consulta prévia de CORS
+      // (OPTIONS), que custava de 0,7 a 1 s a mais por chamada (medido em 28/11/2026). A função tem
+      // verify_jwt = false e não usa a chave; o corpo continua JSON, enviado como texto simples.
+      headers: init?.body ? { 'Content-Type': 'text/plain;charset=UTF-8' } : undefined,
     })
   } catch {
     throw new FormApiError('NETWORK')
