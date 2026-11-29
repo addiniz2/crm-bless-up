@@ -1,0 +1,5 @@
+# Arquivos de /assets têm o conteúdo no nome (ex.: index-DismLQUV.js): quando o código muda, o nome muda.
+# Por isso o navegador pode guardá-los por 1 ano sem perguntar de novo ao servidor a cada visita.
+# Padrão do Cloudflare Pages sem este arquivo: "public, max-age=0, must-revalidate" (revalida sempre).
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
