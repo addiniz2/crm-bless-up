@@ -2,6 +2,10 @@ import type { Answers, PublicForm, Tracking } from './logic'
 
 // A página do formulário fala só com a Edge Function site-form (regra 3 do projeto).
 const base = `${(import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? ''}/functions/v1/site-form`
+// A função roda na mesma região do banco (Frankfurt, eu-central-1). Sem isso, ela roda perto de quem abre
+// o formulário (ex.: São Paulo) e cada consulta ao banco atravessa o oceano: medido em 28/11/2026, 0,9 a 1,2 s
+// por chamada. Doc. Supabase "Regional Invocations": o parâmetro forceFunctionRegion serve para chamadas com CORS.
+const REGION = 'forceFunctionRegion=eu-central-1'
 const publishableKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? ''
 
 export class FormApiError extends Error {}
@@ -9,7 +13,7 @@ export class FormApiError extends Error {}
 async function call<T>(init?: RequestInit, query = ''): Promise<T> {
   let response: Response
   try {
-    response = await fetch(`${base}${query}`, {
+    response = await fetch(`${base}?${REGION}${query ? `&${query}` : ''}`, {
       ...init,
       headers: { 'Content-Type': 'application/json', apikey: publishableKey },
     })
@@ -22,7 +26,7 @@ async function call<T>(init?: RequestInit, query = ''): Promise<T> {
 }
 
 export function getForm(slug: string): Promise<PublicForm> {
-  return call<PublicForm>(undefined, `?slug=${encodeURIComponent(slug)}`)
+  return call<PublicForm>(undefined, `slug=${encodeURIComponent(slug)}`)
 }
 
 export function startSubmission(slug: string, answers: Answers, tracking: Tracking, honeypot: string) {
